@@ -19,12 +19,17 @@ static bool startupSafeMode = false;
 static void applySettings() noexcept {
     try {
         auto* mod = Mod::get();
-        sf_initialize(Loader::get()->getGameVersion() == "2.2091",
+        const auto supported = Loader::get()->getGameVersion() == "2.2091";
+        sf_initialize(supported,
             mod->getSettingValue<bool>("enabled"),
             startupSafeMode || mod->getSettingValue<bool>("safe-mode"),
             mod->getSettingValue<bool>("frame-recording"));
+        sf_menu_configure(supported, startupSafeMode,
+            mod->getSettingValue<bool>("enabled"), mod->getSettingValue<bool>("safe-mode"),
+            mod->getSettingValue<bool>("frame-recording"));
     } catch (...) {
         sf_disable();
+        sf_menu_configure(0, 1, 0, 1, 0);
     }
 }
 

@@ -7,3 +7,8 @@ license.workspace = true
 
 [lib]
 crate-type = ["rlib", "staticlib"]
+
+[target.'cfg(windows)'.dependencies]
+seraphium-gl = { path = "../seraphium-gl" }
+seraphium-ui = { path = "../seraphium-ui" }
+seraphium-render = { path = "../seraphium-render" }

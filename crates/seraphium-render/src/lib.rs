@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 
 use std::ops::Range;
+mod text;
+pub use text::{Font, Glyph};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Rect {
@@ -69,13 +71,16 @@ pub struct BatchKey {
     pub uniforms: Resource,
 }
 
+#[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Vertex {
     pub position: [f32; 2],
     pub uv: [f32; 2],
     pub color: [u8; 4],
+    pub shape: [f32; 4],
 }
 
+#[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Quad {
     pub vertices: [Vertex; 4],
@@ -83,25 +88,39 @@ pub struct Quad {
 
 impl Quad {
     pub fn solid(rect: Rect, color: [u8; 4]) -> Option<Self> {
-        rect.valid().then(|| Self {
-            vertices: [
-                [rect.x, rect.y],
-                [rect.x + rect.width, rect.y],
-                [rect.x + rect.width, rect.y + rect.height],
-                [rect.x, rect.y + rect.height],
-            ]
-            .map(|position| Vertex {
-                position,
-                uv: [0.0; 2],
+        Self::rounded(rect, 0.0, color)
+    }
+
+    pub fn rounded(rect: Rect, radius: f32, color: [u8; 4]) -> Option<Self> {
+        if !rect.valid() || !radius.is_finite() || radius < 0.0 {
+            return None;
+        }
+        let radius = radius.min(rect.width / 2.0).min(rect.height / 2.0);
+        let positions = [
+            [rect.x, rect.y],
+            [rect.x + rect.width, rect.y],
+            [rect.x + rect.width, rect.y + rect.height],
+            [rect.x, rect.y + rect.height],
+        ];
+        let uvs = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+        Some(Self {
+            vertices: std::array::from_fn(|i| Vertex {
+                position: positions[i],
+                uv: uvs[i],
                 color,
+                shape: [rect.width, rect.height, radius, 1.0],
             }),
         })
     }
 
     fn valid(self) -> bool {
-        self.vertices
-            .iter()
-            .all(|v| v.position.into_iter().chain(v.uv).all(f32::is_finite))
+        self.vertices.iter().all(|v| {
+            v.position
+                .into_iter()
+                .chain(v.uv)
+                .chain(v.shape)
+                .all(f32::is_finite)
+        })
     }
 }
 
@@ -215,6 +234,9 @@ impl CommandQueue {
     }
     pub fn capacity(&self) -> usize {
         self.limit
+    }
+    pub fn remaining(&self) -> usize {
+        self.limit - self.quads.len()
     }
 
     pub fn execute<B: Backend>(&self, backend: &mut B) -> Result<usize, SubmitError<B::Error>> {

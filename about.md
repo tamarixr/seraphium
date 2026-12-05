@@ -1,3 +1,3 @@
 # Seraphium
 
-An experimental Rust-based Geometry Dash performance mod. This alpha records frame timing locally, with live safety settings and startup safe mode. The custom renderer and independent menu are in development; game rendering and gameplay are unchanged.
+Experimental Rust rendering and performance mod. Press F10 in menus, the editor or a paused level for the independent settings menu. Includes a custom OpenGL UI renderer, local frame readings and safe mode. No game FPS improvements claimed yet.

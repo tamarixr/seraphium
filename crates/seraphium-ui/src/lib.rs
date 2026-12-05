@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-use seraphium_render::{BatchKey, CommandQueue, Quad, QueueError, Rect};
+use seraphium_render::{BatchKey, CommandQueue, Font, Quad, QueueError, Rect};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Control {
@@ -63,6 +63,7 @@ pub enum Input {
     Previous,
     Activate,
     Click { x: f32, y: f32 },
+    Pointer { x: f32, y: f32 },
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -87,21 +88,21 @@ impl Layout {
         {
             return None;
         }
-        let scale = scale.min(width / 440.0).min(height / 260.0);
+        let scale = scale.min(width / 760.0).min(height / 560.0);
         let panel = Rect {
-            x: (width - 440.0 * scale) / 2.0,
-            y: (height - 260.0 * scale) / 2.0,
-            width: 440.0 * scale,
-            height: 260.0 * scale,
+            x: (width - 720.0 * scale) / 2.0,
+            y: (height - 520.0 * scale) / 2.0,
+            width: 720.0 * scale,
+            height: 520.0 * scale,
         };
         if !panel.valid() || scale <= 0.0 {
             return None;
         }
         let rows = std::array::from_fn(|i| Rect {
-            x: panel.x + 20.0 * scale,
-            y: panel.y + (70.0 + i as f32 * 52.0) * scale,
-            width: panel.width - 40.0 * scale,
-            height: 44.0 * scale,
+            x: panel.x + 32.0 * scale,
+            y: panel.y + (194.0 + i as f32 * 82.0) * scale,
+            width: panel.width - 64.0 * scale,
+            height: 70.0 * scale,
         });
         Some(Self { panel, rows, scale })
     }
@@ -152,13 +153,27 @@ impl Menu {
                 response.changed = Some(self.focused());
             }
             Input::Click { x, y } => {
-                if let Some(index) = layout.rows.iter().position(|row| row.contains(x, y)) {
+                let close = Rect {
+                    x: layout.panel.x + layout.panel.width - 62.0 * layout.scale,
+                    y: layout.panel.y + 24.0 * layout.scale,
+                    width: 32.0 * layout.scale,
+                    height: 32.0 * layout.scale,
+                };
+                if close.contains(x, y) {
+                    self.open = false;
+                } else if let Some(index) = layout.rows.iter().position(|row| row.contains(x, y)) {
                     self.focus = index;
                     preferences.toggle(self.focused());
                     response.changed = Some(self.focused());
                 } else {
                     response.consumed = layout.panel.contains(x, y);
                 }
+            }
+            Input::Pointer { x, y } => {
+                if let Some(i) = layout.rows.iter().position(|row| row.contains(x, y)) {
+                    self.focus = i;
+                }
+                response.consumed = layout.panel.contains(x, y);
             }
             Input::ToggleMenu => unreachable!(),
         }
@@ -196,6 +211,156 @@ impl Menu {
                 .ok_or(QueueError::InvalidGeometry)?;
         }
         queue.push_many(key, &quads)
+    }
+
+    pub fn paint_complete(
+        &self,
+        layout: &Layout,
+        preferences: Preferences,
+        queue: &mut CommandQueue,
+        key: BatchKey,
+        font: &Font,
+        info: [&str; 4],
+    ) -> Result<(), QueueError> {
+        if !self.open {
+            return Ok(());
+        }
+        let s = layout.scale;
+        let p = layout.panel;
+        let rect = |x: f32, y: f32, w: f32, h: f32| Rect {
+            x: p.x + x * s,
+            y: p.y + y * s,
+            width: w * s,
+            height: h * s,
+        };
+        let mut fill = |r: Rect, radius: f32, color| {
+            queue.push(
+                key,
+                Quad::rounded(r, radius * s, color).ok_or(QueueError::InvalidGeometry)?,
+            )
+        };
+        fill(
+            Rect {
+                x: 0.0,
+                y: 0.0,
+                width: key.scissor[2] as f32,
+                height: key.scissor[3] as f32,
+            },
+            0.0,
+            [0, 0, 0, 105],
+        )?;
+        fill(rect(-7.0, 5.0, 734.0, 530.0), 27.0, [0, 0, 0, 70])?;
+        fill(p, 22.0, [63, 63, 63, 255])?;
+        fill(rect(1.0, 1.0, 718.0, 518.0), 21.0, [21, 21, 21, 255])?;
+        fill(rect(32.0, 105.0, 656.0, 65.0), 12.0, [30, 30, 30, 255])?;
+        fill(rect(658.0, 24.0, 32.0, 32.0), 9.0, [42, 42, 42, 255])?;
+        for (i, row) in layout.rows.iter().enumerate() {
+            let shade = if i == self.focus {
+                [53, 53, 53, 255]
+            } else {
+                [34, 34, 34, 255]
+            };
+            fill(*row, 12.0, shade)?;
+            let on = preferences.value(Control::ALL[i]);
+            fill(
+                Rect {
+                    x: row.x + row.width - 76.0 * s,
+                    y: row.y + 21.0 * s,
+                    width: 52.0 * s,
+                    height: 28.0 * s,
+                },
+                14.0,
+                if on {
+                    [223, 223, 223, 255]
+                } else {
+                    [68, 68, 68, 255]
+                },
+            )?;
+            fill(
+                Rect {
+                    x: row.x + row.width - if on { 48.0 * s } else { 72.0 * s },
+                    y: row.y + 25.0 * s,
+                    width: 20.0 * s,
+                    height: 20.0 * s,
+                },
+                10.0,
+                if on {
+                    [30, 30, 30, 255]
+                } else {
+                    [207, 207, 207, 255]
+                },
+            )?;
+        }
+        let mut text = |x: f32, y: f32, size: f32, value: &str, color| {
+            font.text(
+                queue,
+                key,
+                value,
+                [p.x + x * s, p.y + y * s],
+                size * s,
+                color,
+            )
+        };
+        text(32.0, 24.0, 32.0, "seraphium", [245, 245, 245, 255])?;
+        text(
+            34.0,
+            70.0,
+            12.0,
+            "rendering & performance",
+            [142, 142, 142, 255],
+        )?;
+        text(669.0, 29.0, 19.0, "x", [226, 226, 226, 255])?;
+        for (i, label) in ["FRAME RATE", "FRAME TIME", "DRAW CPU"]
+            .into_iter()
+            .enumerate()
+        {
+            text(
+                49.0 + i as f32 * 218.0,
+                114.0,
+                10.0,
+                label,
+                [143, 143, 143, 255],
+            )?;
+            text(
+                49.0 + i as f32 * 218.0,
+                134.0,
+                18.0,
+                info[i],
+                [240, 240, 240, 255],
+            )?;
+        }
+        for (i, description) in [
+            "Master switch for performance features.",
+            "Turn off recording and return to the vanilla path.",
+            "Keep frame timings locally. Nothing gets uploaded.",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            text(
+                51.0,
+                205.0 + i as f32 * 82.0,
+                18.0,
+                Control::ALL[i].label(),
+                [231, 231, 231, 255],
+            )?;
+            text(
+                51.0,
+                234.0 + i as f32 * 82.0,
+                12.0,
+                description,
+                [150, 150, 150, 255],
+            )?;
+        }
+        text(34.0, 463.0, 12.0, info[3], [155, 155, 155, 255])?;
+        text(
+            34.0,
+            489.0,
+            10.0,
+            "F10 / ESC CLOSE     TAB / ARROWS NAVIGATE     ENTER / SPACE CHANGE",
+            [112, 112, 112, 255],
+        )?;
+        Ok(())
     }
 }
 

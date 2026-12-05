@@ -2,13 +2,25 @@
 
 A Rust-based rendering and performance mod for Geometry Dash.
 
-**Status:** experimental alpha. The game adapter records local frame timings. The Rust render-command and independent menu libraries are development foundations, not an enabled game renderer or a finished in-game menu. No game FPS gains have been measured.
+**Status:** experimental alpha. Includes a custom Rust OpenGL renderer and an independent settings menu. The renderer currently draws Seraphium's own interface; replacing GD's level geometry remains a later, measured migration. No game FPS gains are claimed.
 
-Windows x64, Geometry Dash 2.2091, Geode 6.1.0.
+Windows x64, Geometry Dash 2.2091, Geode 6.1.0. The custom menu requires desktop OpenGL 3.3 or newer.
 
-## Build
+## Menu
 
-Install Geode CLI and SDK 6.1.0, Visual Studio C++ build tools, CMake, Ninja, and rustup. Set GEODE_SDK to the SDK directory. From a developer terminal:
+Press **F10** from a game menu, the editor, or a paused level. F10 and Escape close it. Use the mouse, Tab / Shift+Tab or arrows to navigate, and Enter / Space to change a setting. The menu does not open during active gameplay or while a mouse button is held.
+
+The independent Rust UI has rounded panels, antialiased system-font text, working master/safe-mode/recording controls and measured frame readings. Unavailable readings are labeled. Preferences use Geode's existing persistence adapter; the menu itself uses no Geode UI widgets.
+
+![Custom menu rendered by the native OpenGL test](docs/screenshots/menu.png)
+
+Native renderer capture; frame recording is off in this example. This is not a game compatibility screenshot.
+
+Safe mode closes the custom menu and disables recording. Turn safe mode off through Geode's settings to open the menu again. A disabled master switch leaves the settings menu accessible for re-enabling Seraphium. A renderer failure closes the menu until restart and logs its reason; Geode settings remain available.
+
+## Build and installation
+
+Install Geode CLI and SDK 6.1.0, Visual Studio C++ build tools, CMake, Ninja, and rustup. Set GEODE_SDK to the SDK directory:
 
 ```sh
 cargo fmt --all -- --check
@@ -17,25 +29,18 @@ cargo test --locked --workspace
 geode build
 ```
 
-GitHub Actions runs these checks, native C/Rust integration tests and a Windows package build. Extract the .geode file from a successful artifact into the game's geode/mods directory and restart. This is a development build, not a Geode Index release.
+GitHub Actions also builds a Windows package. Extract the .geode file from a successful Seraphium-Windows artifact into the game's geode/mods directory and restart. This is a development build, not a Geode Index release.
 
-## Profiling and safe mode
+## Recording and safe launch
 
-Temporary Geode settings provide the master switch, safe mode and frame recorder. Committed changes apply at the next outer frame boundary. Changing these settings clears the timing window; the first interval of the new session is skipped. Reports appear every 300 accepted samples.
+Committed settings changes apply at the next outer frame boundary and reset the timing session. Reports appear every 300 accepted samples. Hold Shift while the mod loads, or set SERAPHIUM_SAFE_MODE=1 before launch, to force safe mode for the process. Settings cannot override that startup restriction. Contained recorder panics and poisoned recorder state require restart.
 
-Hold Shift while the mod loads, or set SERAPHIUM_SAFE_MODE=1 before launching, to force safe mode for the entire process. Changing a setting cannot override that startup restriction. A contained Rust panic or poisoned recorder quarantines recording until restart.
+Frame readings are CPU-side intervals and drawScene wall time, not GPU timings or isolated rendering costs. VSync, idle time, other mods and the menu itself can affect them. Recording never waits for the recorder mutex; dropped samples are counted. The menu refreshes its metric strings at most four times per second.
 
-Reports contain rolling frame intervals, drawScene wall time and the number of samples dropped due to recorder contention. Recording never waits for the recorder mutex. These are CPU-side observations, not GPU timings or isolated rendering costs; VSync, idle time and other mods can affect them. Logging still adds overhead.
+## Renderer
 
-## Development progress
+Own GLSL shaders, a font atlas, private VAO/VBO/index buffers, adjacent batching and a bounded command queue. It composes into the existing window backbuffer before swap and restores the GL state it touches. No separate graphics API, game texture replacement, presentation replacement or simulation changes.
 
-- bounded Rust quad storage, adjacent batching, explicit batch boundaries, generation validation and backend preflight
-- independent Rust menu state, DPI layout, hit testing, focus navigation and surface commands; no Geode UI dependency
-- native ABI, session, reentrancy, safety and ordering regression tests
-- faster exact recorder statistics with a reproducible isolated microbenchmark
+The native tests render actual pixels on supported GPUs and check state restoration. Game/mod combinations and end-to-end hook ordering still need runtime validation. See [renderer/menu contract](docs/renderer-menu.md), [implementation status](docs/implementation-status.md), [architecture](ARCHITECTURE.md), [testing](docs/testing.md) and [compatibility](COMPATIBILITY.md).
 
-Text rendering, a GL driver, graphics-state restoration, game input integration and real-game compatibility/baseline captures are still required. Render and UI crates are workspace libraries and are not linked into the game DLL yet. They expose no unfinished game settings.
-
-See [implementation status](docs/implementation-status.md), [architecture](ARCHITECTURE.md), [validation](docs/testing.md), [roadmap](docs/roadmap.md) and [compatibility](COMPATIBILITY.md). The approved [research and backlog](https://github.com/tamarixr/seraphium/tree/docs/research-roadmap/docs/research) remain on the separate research branch pending review.
-
-No telemetry, simulation modifications or Bismuth code. Licensed under MIT OR Apache-2.0.
+The approved [research and backlog](https://github.com/tamarixr/seraphium/tree/docs/research-roadmap/docs/research) remain on the separate research branch pending review. No telemetry or Bismuth code. Licensed under MIT OR Apache-2.0.

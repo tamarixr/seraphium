@@ -1,15 +1,17 @@
 # Compatibility
 
-Target: Windows x64, Geometry Dash 2.2091 and Geode 6.1.0.
+Target: Windows x64, Geometry Dash 2.2091 and Geode 6.1.0. The custom menu needs desktop OpenGL 3.3+. Unsupported GL entry points or shader/resource initialization failures close the menu and log a reason; the original renderer and Geode settings remain available.
 
-All mod combinations remain untested until a real game run is recorded. The current game adapter observes drawScene and enumerates installed mods. It does not replace graphics state, classify other mods as compatible or ship speculative conflict rules.
+No game/mod combination is declared validated. The recorder observes drawScene; the menu adapter uses Geode hooks for swapBuffers, keyboard, touches, scroll and IME. It composes private UI only, preserves the original swap and does not replace game nodes, textures, simulation or level draw submissions.
 
-The recorder now rejects unsupported versions and stale sessions, preserves original call-through, skips duplicate nested timing and applies settings only at outer frame boundaries. Startup safe mode overrides preferences. Native tests cover the pure clock/RAII behavior and actual C/Rust linking; they do not prove Geode hook ordering.
+The backend restores every state item it mutates, including draw-buffer-zero blend/color state, current shader, VAO/buffers, active texture and unit-zero texture/sampler, draw framebuffer, viewport, raster enables, clip distances, polygon mode and unpack settings. Native tests exercise both core and compatibility contexts. Their success does not prove that every overlay or shader mod agrees with this composition boundary.
 
-Render-command tests cover adjacent order, all current batch-key fields, barriers, non-finite geometry, capacity limits, context generations, preflight rejection and partial-submission errors. The menu library captures no game input. Neither library is connected to game rendering.
+The menu does not open during active gameplay. A game transition or focus loss closes it. Keyboard/touch ownership retains matching releases after close; keys already held by the game continue through. Scroll and IME events are captured only for the modal menu. All tested abstract ownership paths pass; real Geode input combinations still require validation.
 
-Initial runtime cases remain vanilla/Geode baseline, Node IDs, Texture Loader, Eclipse Menu or OBS, and BetterEdit. Record exact versions and whether startup, menus, level/editor transitions, texture reload, recording and shutdown pass. Include live settings changes, disable/re-enable and nested draw calls where reproducible. Mega Hack and unknown injected tools remain best-effort.
+Local native GPU validation: RTX 3060 Ti, NVIDIA 621.24, desktop GL 3.3 core, GL 4.6 compatibility and GL 4.0 core. Pixel readback, settings changes, single-batch submission, tested state restoration and no-context quarantine passed. This is not a game compatibility or FPS result. Other GPUs/drivers remain untested.
 
-Disable recording or enable safe mode if the profiler causes problems. Hold Shift while the mod loads, or set SERAPHIUM_SAFE_MODE=1 before launch, to force safe mode until restart. A contained panic or poisoned recorder requires restart to leave quarantine.
+Initial runtime scenarios remain vanilla/Geode baseline, Node IDs, Texture Loader, Eclipse Menu or OBS, and BetterEdit. Record exact versions, menus, pause/resume, editor/scene transitions, texture reload, modal keyboard/mouse/text input, safe mode, recording and shutdown. Prioritize overlays, framebuffer/postprocessing mods, remapped F10 and input/capture tools. Mega Hack and unknown injected tools remain best-effort.
 
-The [research compatibility contract](https://github.com/tamarixr/seraphium/blob/docs/research-roadmap/docs/research/compatibility.md) remains authoritative. No new compatibility claim follows from a successful build.
+Use Geode settings to disable recording or enable safe mode if problems occur. Shift at load or SERAPHIUM_SAFE_MODE=1 forces safe mode until restart. A failed renderer remains closed until restart.
+
+The approved [research compatibility contract](https://github.com/tamarixr/seraphium/blob/docs/research-roadmap/docs/research/compatibility.md) still governs release qualification. No speculative mod-conflict rules are shipped.

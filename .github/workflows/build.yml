@@ -36,7 +36,7 @@ jobs:
         run: cargo test --locked --workspace
       - name: Build Rust release library
         run: cargo build --locked --release -p seraphium-core
-      - name: Test C ABI and frame sessions
+      - name: Test native bridge, input and OpenGL
         shell: pwsh
         run: |
           cmake -S tests/native -B build-native -A x64 "-DSERAPHIUM_RUST_LIBRARY=$((Get-Location).Path)/target/release/seraphium_core.lib"

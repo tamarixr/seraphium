@@ -1,31 +1,30 @@
 # Implementation status
 
-Foundation update, 2026-12-05. Reviewed PRs #1 and #2 and all ten documents under docs/research on docs/research-roadmap before implementation. PR #1's original Windows job succeeded (run 47522671829). Neither PR has been merged by this update.
+Renderer/menu update, 2026-12-05. Continues the existing PR #1 and approved research. PR #2 stays separate and unmerged.
 
-## Implemented
+## Working implementation
 
-- Rust frame recorder: bounded storage, exact percentiles, running sums, nonblocking sampling, dropped-sample count, session rejection and panic/poison quarantine.
-- Geode adapter: pending settings at outer frame boundaries, startup Shift/environment safe mode, reentrancy guard and reset intervals across configuration changes.
-- Command library: preallocated quad/batch storage, adjacent order, full current batch key, atomic multi-quad preflight, context-generation checks and a backend submission contract.
-- Independent menu foundation: retained open/focus state, abstract input, DPI layout, three existing preferences, metadata labels and monochrome surface commands.
-- Rust, C/Rust ABI and native clock/RAII tests; warning checks before Windows packaging.
+- Version-gated Geode/Rust integration, bounded frame recorder, nonblocking sampling, exact statistics, dropped counts, live settings and startup safety.
+- Bounded private command queue, adjacent batching, context generations, backend preflight, explicit vertex layouts, rounded surfaces and text quads.
+- Custom Rust desktop OpenGL backend: shader compilation, private VAO/VBO/index buffers, font texture, streamed uploads, submission and scoped state restoration.
+- Independent custom menu: antialiased text, rounded panels, live measured labels, real enable/safe-mode/recording controls, mouse/keyboard navigation and close button.
+- Geode adapter connects pre-swap composition, settings persistence, paired keyboard/touch ownership, wheel/IME capture, focus-loss and active-gameplay restrictions.
+- Safe fallback: failed UI initialization/context ownership closes the menu, records a reason and prevents repeated retry until restart. Game rendering remains original.
 
-Only the recorder and Geode adapter run in the current game package. Render and UI are compiled/tested workspace libraries without a game connection. No GL driver, text renderer, game input capture or finished in-game custom menu exists yet.
+All four crates are linked into the mod DLL. The renderer currently executes Seraphium's private UI workload. It does not replace the game's level renderer or claim game FPS gains.
 
-## Roadmap gates still open
+## Validation
 
-| Area | Remaining evidence or implementation |
-| --- | --- |
-| Phase 0 | Exact pinned-toolchain package verification on the updated CI and runtime init/shutdown smoke test |
-| Phase 1 / P0 baseline | Actual frame call graph, GL owner, CPU/GPU captures, vanilla/Geode/Seraphium paired measurements and ranked bottlenecks |
-| Phase 2 | Versioned TOML/migration, feature registry, validated mod inventory/rules, crash markers and local reports |
-| Phase 3 / performance | First measured game rendering optimization with fidelity, simulation and compatibility evidence |
-| Phases 4?5 | Game snapshots, actual GPU resources, GL backend, state restoration, pixel checks and validated fallback boundaries |
-| Independent menu | Glyph/text rendering, safe host input and draw adapters, settings synchronization and accessibility checks |
-| Compatibility | C001?C005 runtime scenarios and exact mod versions; no tested combinations yet |
+Rust tests cover recorder lifecycle/statistics, ABI layouts, glyph preparation, queue semantics, menu input/layout and bounded input ownership. Native C/C++ tests link the real static library.
 
-The isolated recorder benchmark is in [benchmarks](benchmarks/recorder-statistics.md). It does not satisfy the game performance release gate. The approved [prioritized backlog](https://github.com/tamarixr/seraphium/blob/docs/research-roadmap/docs/research/backlog.md) still governs the next work. No phase is declared complete from unit tests alone.
+Native GPU tests passed locally on RTX 3060 Ti / NVIDIA 621.24 for GL 3.3 core, GL 4.6 compatibility and GL 4.0 core. Tests render pixels, check visible glyph/panel output, require a single batched draw, change actual preferences, verify touched GL state and exercise no-context quarantine. The generated frame was visually inspected. These are native renderer tests, not licensed-GD integration tests.
 
-## Next implementation boundary
+The [previous foundation CI](https://github.com/tamarixr/seraphium/actions/runs/47525663489) passed with Rust 1.85.1. This update must separately pass the pinned toolchain and Geode package workflow. Hosted machines without GL 3.3 explicitly skip GPU tests; they must not be reported as GPU passes.
 
-Capture a licensed local GD installation with the recorder disabled and enabled, establish context/thread and callback order, and record the first five compatibility scenarios. Use those results to select a presentation-only optimization and a safe custom-menu composition/input boundary. Until then, keep game draw replacement disabled and continue deterministic library work without pretending it has shipped in-game.
+## Next roadmap gates
+
+Actual GD frame graph and context/overlay ordering, baseline captures, C001-C005 mod scenarios, first measured game optimization, game geometry snapshots and resource-lifetime adapters, texture-pack fidelity, hardware coverage, versioned TOML/migration and compatibility rules remain open.
+
+Before replacing any game submission, establish its owner thread, callbacks, resources and observable state; demonstrate fidelity and performance, with original fallback available before irreversible submission. The private UI renderer is the first operational engine scope, not completion of the full renderer roadmap.
+
+See [renderer/menu contract](renderer-menu.md), [validation](testing.md), [roadmap](roadmap.md) and the approved [prioritized backlog](https://github.com/tamarixr/seraphium/blob/docs/research-roadmap/docs/research/backlog.md).

@@ -12,6 +12,11 @@
 
 ### Added
 
+- added the working rust opengl renderer for seraphium's own ui
+- added the f10 menu with rounded panels, proper text and real settings
+- added live frame readings, mouse controls and keyboard navigation
+- kept the menu out of active gameplay and fixed input releases after closing it
+- added gpu tests for pixels, state restoration and context failures
 - settings now apply at the next frame instead of needing a restart
 - hold shift while the mod loads to start in safe mode
 - reports now show dropped samples
@@ -20,7 +25,7 @@
 - started the separate rust menu library with scaling, focus and mouse controls
 - added native c/rust tests and more checks before the windows build
 
-the renderer and menu libraries aren't connected to the game yet. no game fps results yet.
+the custom menu is connected now. replacing the game's level renderer comes next, with actual comparisons first. no game fps results yet.
 
 ## [0.1.0-alpha.1]
 

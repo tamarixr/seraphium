@@ -1,8 +1,6 @@
 # Validation
 
-## Rust
-
-Use the pinned toolchain from rust-toolchain.toml:
+## Rust checks
 
 ```sh
 cargo fmt --all -- --check
@@ -11,11 +9,13 @@ cargo test --locked --workspace
 cargo build --locked --release --workspace
 ```
 
-The source has no third-party Rust dependencies. The render and UI crates forbid unsafe code. Tests cover percentile equivalence for all 600 window sizes and wraps, large integer sums, invalid flags, sticky quarantine, contention, stale sessions, command ordering, all current key fields, generations, bounds, storage reuse, atomic enqueueing, backend error stages and menu input/layout.
+Use the pin in rust-toolchain.toml for CI/release qualification. Local development used installed rustc 1.100.1, x86_64-pc-windows-msvc; exact Rust 1.85.1 verification belongs to the Windows workflow. No third-party Rust dependency or redistributed font is added.
 
-## Native C/Rust boundary
+Tests cover recorder statistics/lifecycle, exact FFI layouts, atomic queue preflight, painter order, bounded reuse, generations, glyph metrics/fallback/line breaks, rounded geometry and DPI/input state. The Windows font test rasterizes the actual installed font and checks transparent, opaque and antialiased coverage. It does not need a GPU.
 
-From a Windows developer terminal after the release Rust build, in PowerShell:
+## Native integration and GPU tests
+
+After the release Rust build, from a Windows developer terminal:
 
 ```powershell
 cmake -S tests/native -B build-native -A x64 "-DSERAPHIUM_RUST_LIBRARY=$((Get-Location).Path)/target/release/seraphium_core.lib"
@@ -23,12 +23,19 @@ cmake --build build-native --config Release
 ctest --test-dir build-native -C Release --output-on-failure
 ```
 
-Stop on the first failed command. The C test compiles the real header, links the Rust static library and checks returned layouts, report cadence, status, safety, legacy calls and stale-session rejection. The C++ test exercises the actual FrameClock/DrawScope helpers, including nested scopes and exception unwinding. Checks remain enabled in release mode.
+Stop on a failed command. Tests remain active in Release:
 
-These tests do not compile Geode or simulate its hook chain. The package workflow separately builds against the SDK version in mod.json. End-to-end game behavior requires a local licensed installation; hosted CI cannot prove graphics fidelity or mod compatibility.
+| Test | Coverage |
+| --- | --- |
+| seraphium_ffi | Real C/Rust linking, layouts, recording/safety/session calls, menu settings and startup restrictions |
+| seraphium_frame_clock | Actual native interval/RAII helpers and nested/exception paths |
+| seraphium_input_ownership | Captured versus forwarded key releases and multiple touch IDs |
+| seraphium_gl_smoke | Hidden native GL 3.3 core window, actual UI pixels/settings/batching/state restoration |
+| seraphium_gl_compat | Requests GL 3.3 compatibility; local NVIDIA driver supplied GL 4.6 compatibility |
+| seraphium_gl_indexed | GL 4.0 core, including independent draw-buffer-one blend preservation |
 
-## Local results for this update
+GPU tests return 77 when the host lacks the required context; CTest marks them skipped. CI without a suitable driver cannot validate GPU behavior. Local GPU tests passed with RTX 3060 Ti and NVIDIA 621.24, using MSVC 19.52 and Windows SDK 10.0.26100.0.
 
-Rust formatting, warning checks, workspace tests and release libraries were tested with installed rustc 1.100.1, x86_64-pc-windows-msvc. The repository pin remains 1.85.1; that exact toolchain and the Geode SDK were unavailable locally. Windows CI must verify the pinned build. Native tests were compiled with MSVC 19.52 and Windows SDK 10.0.26100.0.
+Each GPU case seeds non-default framebuffer, VAO/array/index/unpack buffers, active texture/sampler, viewport, color mask, blend, depth/cull/scissor and pixel-unpack state. It requires restoration and no GL errors, reads real backbuffer pixels and saves seraphium-menu.bmp in the test working directory for inspection. It also checks no-context failure and restart-only quarantine.
 
-See [implementation status](implementation-status.md) for missing runtime validation and [recorder benchmark](benchmarks/recorder-statistics.md) for the narrow measured optimization. No game FPS, GPU timing or mod matrix result is implied by these checks.
+Native tests do not compile Geode or simulate its hook ordering. The package workflow separately compiles the complete adapter. Licensed GD smoke tests and real mod combinations remain required before release; see [compatibility](../COMPATIBILITY.md).

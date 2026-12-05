@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/seraphium-core", "crates/seraphium-render", "crates/seraphium-ui"]
+members = ["crates/seraphium-core", "crates/seraphium-render", "crates/seraphium-ui", "crates/seraphium-gl"]
 resolver = "3"
 
 [workspace.package]

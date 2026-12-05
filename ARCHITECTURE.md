@@ -1,33 +1,37 @@
 # Architecture
 
-Geode owns game integration and the hook chain. The Rust static library owns recorder state and statistics. The C boundary uses fixed-width integers and a 48-byte C-layout return struct. No game pointer enters Rust. Panic containment quarantines recording; it cannot recover process corruption.
+Geode owns version-specific integration and the hook chain. Rust owns runtime state, commands, the OpenGL backend, text preparation and menu behavior. The Rust static library now links the render, GL and UI crates into the game DLL. No game pointer crosses the C boundary.
 
-## Game adapter
+## Recorder
 
-The outer CCDirector::drawScene hook applies pending settings before the original call, reads a session token and records after the original returns. Every invocation calls the original exactly once, including nested calls and disabled recording. A thread-local RAII guard excludes nested calls from duplicate timing and resets during C++ exception unwinding. Exceptions from the original are not swallowed or replayed.
+The outer CCDirector::drawScene hook applies pending settings before the original call and records after it returns. Every invocation calls the original exactly once. A thread-local RAII guard excludes duplicate nested timing and resets during C++ exception unwinding. Exceptions from the original are not swallowed or replayed.
 
-Configuration is read at startup and after committed settings events, not every frame. Shift or the environment variable latches startup safe mode. Game-version eligibility and mandatory safety restrictions precede preferences. Invalid boolean byte values cannot enable recording.
+Settings events mark pending configuration. The next outer frame boundary applies it. Shift and the environment flag latch startup safe mode. Sessions reject stale reports and intervals crossing configuration changes. Configuration remains an owner-thread operation.
 
-The session token changes when configuration is applied. Its low bit indicates recording eligibility. The clock skips intervals crossing disable/re-enable or configuration changes; Rust rejects reports from stale sessions. Initialization/configuration is an owner-thread operation at outer frame boundaries. These entry points are not a general concurrent configuration API.
+A fixed 600-sample ring, u128 running sums and selection produce exact nearest-rank percentiles. try_lock avoids waiting, counts contended samples and quarantines poisoned state. Panics are contained at FFI boundaries; process corruption is not recoverable. The p99.9 maximum shortcut is protected by a compile-time window bound. Whole-recorder and disabled-mode overhead still need game measurement.
 
-The recorder uses a fixed 600-sample ring, u128 running sums, nonblocking try_lock and exact nearest-rank percentiles. Contended samples are counted and skipped. A poisoned mutex or contained panic quarantines the recorder until process restart. Statistics use selection instead of full sorting, and are computed only on report frames or explicit snapshot requests. With fewer than 1,000 samples, nearest-rank p99.9 is the maximum; a compile-time bound protects that assumption. Statistics requests also use try_lock and return unavailable/empty on contention.
+## Private command system
 
-The disabled path does not read settings, take a mutex or sample the clock. It still pays hook, thread-local guard and atomic costs. Enabled logging and instrumentation overhead require real-game measurement.
+seraphium-render forbids unsafe code. It preallocates bounded quad/batch storage, reuses it each frame and validates finite geometry and context generations. Resource IDs still need actual backend validation; a matching generation alone does not establish a live resource.
 
-## Private rendering commands
+Only adjacent identical pipeline, texture, sampler, blend, target, scissor, stencil and uniform state merges. No transparent sorting. Multi-quad enqueueing validates before modifying the queue. Barrier prevents merging but does not execute external callbacks; a future game adapter must submit pending commands before such callbacks.
 
-seraphium-render is an unsafe-free, graphics-independent workspace library. It preallocates bounded quad and worst-case batch storage, reuses both each frame, validates finite geometry and checks context generations before enqueueing. Resource IDs denote caller-owned identities; the backend must also validate actual existence and per-resource revisions. No raw game pointers or graphics handles are inferred.
+All batches are preflighted before submission. A rejected preflight submits nothing; a failed submission can already have side effects and must never trigger whole-scene replay. Vertex/quad layouts are repr(C) with tested byte offsets. Rounded-surface parameters and glyph UVs share the same ordered vertex format.
 
-Adjacent commands merge only when pipeline, texture, sampler, blend, target, scissor, stencil and uniform identity match. No transparent draw sorting. Multi-quad enqueueing validates the entire input before changing the queue. Barrier prevents adjacent merging; it is not an external callback command. A future adapter must execute pending commands before an external callback, invalidate state and resume in a new scope.
+## OpenGL backend
 
-Backend preflight validates every batch before the first submission. A preflight failure submits nothing. A submission error reports the count of fully completed batches; the failed batch may already have side effects. Never replay the original scene after submission failure. The caller must quarantine the backend at a safe boundary.
+seraphium-gl owns shader compilation/linking, the font texture, VAO, streamed/orphaned VBO and reusable index buffer. GL function pointers are loaded for the current desktop context. The first menu opening initializes resources; closing it performs no rendering. A context or render-owner-thread change closes/quarantines the menu until restart.
 
-No OpenGL backend or game draw replacement is connected. A real GL backend needs context/thread ownership checks, resource validation and restoration of every touched state, verified before any game replacement.
+The backend draws private geometry into the existing window backbuffer before the original CCEGLView::swapBuffers. It does not replace swap, game geometry or game textures. GL state capture/restoration covers the bindings, enables and pixel-unpack state it mutates. Indexed draw-buffer state is kept separate when supported. Core profiles use the legal combined polygon-mode operation. See the [complete contract](docs/renderer-menu.md).
 
-## Independent menu
+Resources are deleted only with their original context current on their owner thread. If a foreign context is current, names are not deleted/reused there; abandoned old-context resources are left to that context's destruction. Context recreation/hot backend recovery is not implemented.
 
-seraphium-ui depends only on seraphium-render. It retains open/focus state, lays out three existing preferences, handles abstract keyboard/mouse actions and emits monochrome surface commands. Preference changes are requests; mandatory restrictions still belong to the runtime. Labels are semantic control metadata, not rendered glyphs.
+## Independent menu and native adapter
 
-The library does not hook game input, create Geode UI nodes, draw text or persist settings. A host must provide text rendering, safe input capture, settings synchronization and a validated draw boundary. It is not linked into the mod DLL. This separation keeps the eventual custom menu independent of Geode UI while retaining Geode for integration.
+seraphium-ui depends only on seraphium-render. It owns layout, focus, hit tests, semantic controls, rounded surfaces and text commands. It creates no Geode UI nodes. The Windows font rasterizer uses an installed Segoe UI face through GDI, copies glyph coverage into a private atlas and releases GDI objects. No font files are bundled or redistributed.
 
-Static linking remains the initial integration. Dynamic core linkage and alternative graphics APIs remain later milestones behind explicit ABI, fidelity, compatibility and performance gates.
+The Rust host synchronizes actual preferences, caches measured labels and returns changed-setting bits through fixed-layout C values. The C++ adapter commits those changes with Geode's settings API. Startup safe mode, unsupported versions and safe mode override menu availability.
+
+Keyboard, touch, scroll and IME adapters preserve original calls when not owned by the modal menu. Per-key and per-touch ownership preserves paired releases even after close. Keys already forwarded before opening continue to the game. IME text/deletion is blocked while the menu owns focus, without detaching the game's text delegate. Active gameplay blocks opening and closes the menu on transition; focus loss also closes it.
+
+Input adapters use Geode hooks, not an independent hook framework. Actual cross-mod ordering remains unverified. Full level rendering, Vulkan, dynamic core linkage and public API stabilization remain later milestones behind measurements and compatibility tests.

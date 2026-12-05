@@ -21,11 +21,11 @@ add_custom_target(seraphium_rust
     BYPRODUCTS "${RUST_LIBRARY}"
     VERBATIM
 )
-add_library(${PROJECT_NAME} SHARED geode/src/entry.cpp)
+add_library(${PROJECT_NAME} SHARED geode/src/entry.cpp geode/src/menu_bridge.cpp)
 add_dependencies(${PROJECT_NAME} seraphium_rust)
 target_include_directories(${PROJECT_NAME} PRIVATE geode/include)
 target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 add_subdirectory("$ENV{GEODE_SDK}" "${CMAKE_CURRENT_BINARY_DIR}/geode")
 setup_geode_mod(${PROJECT_NAME} LINK_TYPE PRIVATE)
 target_link_libraries(${PROJECT_NAME} PRIVATE "${RUST_LIBRARY}"
-    advapi32 bcrypt dbghelp ntdll synchronization userenv ws2_32)
+    advapi32 bcrypt dbghelp gdi32 opengl32 ntdll synchronization user32 userenv ws2_32)
