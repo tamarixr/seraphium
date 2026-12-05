@@ -394,3 +394,6 @@ pub use renderer::Renderer;
 
 mod streaming;
 pub use streaming::{Map as StreamMap, Unmap as StreamUnmap, stream_replace, stream_upload};
+
+#[cfg(windows)]
+pub mod sprites;

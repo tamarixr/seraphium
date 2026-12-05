@@ -1,6 +1,6 @@
 # Implementation status
 
-Geometry streaming update, 2026-12-05. Continues the existing PR #1 and approved research. PR #2 stays separate and unmerged.
+Sprite submission and trigger-remap update, 2026-12-05. Builds on merged PR #1 and the approved research. PR #2 stays separate and unmerged.
 
 ## Working implementation
 
@@ -11,9 +11,9 @@ Geometry streaming update, 2026-12-05. Continues the existing PR #1 and approved
 - Custom Rust desktop OpenGL backend: shader compilation, private VAO/VBO/index buffers, font texture, streamed uploads, submission and scoped state restoration.
 - Independent custom menu: antialiased text, rounded panels, live measured labels, real enable/safe-mode/recording/ASCII-text controls, mouse/keyboard navigation and close button.
 - Geode adapter connects pre-swap composition, settings persistence, paired keyboard/touch ownership, wheel/IME capture, focus-loss and active-gameplay restrictions.
-- Safe fallback: failed UI initialization/context ownership closes the menu, records a reason and prevents repeated retry until restart. Game rendering remains original.
+- Safe fallback: failed UI initialization/context ownership closes the menu, records a reason and prevents repeated retry until restart. The original game path remains available when the separate sprite adapter is off or unavailable.
 
-All four crates are linked into the mod DLL. The renderer currently executes Seraphium's private UI workload. It does not replace the game's level renderer or claim game FPS gains.
+All four crates are linked into the mod DLL. The renderer executes Seraphium's private UI and optionally eligible game atlas/base-sprite submission. Full scene/transform/material migration and game FPS gains remain unqualified.
 
 ## Validation
 
@@ -31,10 +31,14 @@ Before replacing any game submission, establish its owner thread, callbacks, res
 
 See [renderer/menu contract](renderer-menu.md), [validation](testing.md), [roadmap](roadmap.md) and the approved [prioritized backlog](https://github.com/tamarixr/seraphium/blob/docs/research-roadmap/docs/research/backlog.md).
 
-Native comparison against the locally installed licensed Cocos library passes for ASCII lengths 0..4096, Unicode, invalid input, null and oversize. The [text benchmark](benchmarks/ascii-text.md) measures conversion time only. Local validation now comprises 32 Rust tests and 9 native tests, including all four GPU cases. In-game hook dispatch, label timing and frame gains remain unmeasured.
+Native comparison against the locally installed licensed Cocos library passes for ASCII lengths 0..4096, Unicode, invalid input, null and oversize. The [text benchmark](benchmarks/ascii-text.md) measures conversion time only. Local validation now comprises 33 Rust tests and 12 native cases, including all five GPU cases. In-game hook dispatch, label timing and frame gains remain unmeasured.
 
 The [geometry streaming backend](geometry-streaming.md) is integrated at the actual atlas upload boundary. The native GPU benchmark measures synthetic buffer reuse under draw load, not a licensed-game frame. The control is off by default while full runtime compatibility and FPS qualification remain outstanding.
 
 Installed-library atlas validation now passes via the shared production adapter, including resize, partial draws, exact pixel/VBO/draw-count preservation and forced fallback/recovery cases. [Native Cocos measurements](installed-cocos-atlas.md) are separate from synthetic results and remain isolated from full-game frame performance.
 
 The geometry setting now selects a measured complete-medium-buffer method as well as the earlier large-range method. The former requires proof of a whole allocation overwrite; smaller or partial medium uploads retain the original function. The three-way benchmark includes the previous backend and no-change controls rather than treating every new method as a gain. [Details](complete-atlas-uploads.md).
+
+## Sprite/trigger update
+
+The experimental engine now executes eligible base atlas and single-sprite draws, beyond the previous upload-only adapter. It keeps existing game nodes/transforms/shaders/textures, immediate ordering, atlas buffers and original fallback, with bounded VAO reuse and resource invalidation. It does not yet replace the complete Cocos scene/transform/material pipeline. Separate saved F10 switches control renderer and empty trigger-remap pruning, both off by default. See [sprite evidence](rust-sprite-submission.md), [trigger evidence](trigger-remaps.md) and ADR 0007. Full Geometry Dash FPS and compatibility qualification remain open; the earlier statement that game submission is entirely original applies only when this replacement is disabled.

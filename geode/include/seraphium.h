@@ -40,7 +40,7 @@ typedef struct SfMenuFrame {
     uint32_t batches;
 } SfMenuFrame;
 typedef struct SfMenuError { uint8_t bytes[256]; } SfMenuError;
-void sf_menu_configure(uint8_t supported, uint8_t forced_safe, uint8_t enabled, uint8_t safe_mode, uint8_t record, uint8_t ascii_text, uint8_t geometry_streaming);
+void sf_menu_configure(uint8_t supported, uint8_t forced_safe, uint8_t enabled, uint8_t safe_mode, uint8_t record, uint8_t ascii_text, uint8_t geometry_streaming, uint8_t sprite_renderer, uint8_t trigger_remaps);
 uint8_t sf_menu_is_open(void);
 uint8_t sf_menu_toggle(void);
 uint8_t sf_menu_event(uint32_t kind, float x, float y);
@@ -61,6 +61,19 @@ uint8_t sf_stream_upload(const uint8_t* input, uint64_t offset, uint64_t bytes, 
 uint8_t sf_stream_replace(const uint8_t* input, uint64_t bytes, SfMapRange map, SfUnmap unmap);
 #undef SF_GL_CALL
 
+typedef struct SfAtlasDraw {
+    const uint8_t* vertices;
+    uint64_t capacity_bytes;
+    uint64_t resource_id;
+    uint32_t vertex_buffer, index_buffer, count, start;
+    uint8_t dirty;
+    uint8_t reserved[7];
+} SfAtlasDraw;
+uint8_t sf_game_renderer_ready(void);
+uint8_t sf_game_draw_atlas(const SfAtlasDraw* draw);
+uint8_t sf_game_draw_sprite(const uint8_t* quad);
+void sf_game_forget_atlas(uint64_t id);
+void sf_game_renderer_release(void);
 #ifdef __cplusplus
 }
 #endif

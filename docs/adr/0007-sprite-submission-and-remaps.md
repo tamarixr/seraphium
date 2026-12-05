@@ -1,0 +1,11 @@
+# 0007: Replace verified sprite submission and prune empty remap tables
+
+Status: experimental implementation; owner requested full sprite-engine migration and trigger optimization. Default enablement and full-level renderer completion remain gated on runtime qualification.
+
+Cocos upload-only optimization leaves draw setup and dispatch in C++. Move the verified base atlas and single-sprite submission boundaries into the existing Rust GL crate, using Geode for integration and original game shaders/textures/resources. Preserve immediate order and owner-thread execution. Cache bounded private VAO layouts against monotonic atlas lifetime IDs, buffer names and capacity. Keep authoritative game VBO/EBO contents, dirty flags and draw counts consistent for fallback. Invalidate before public init/resize and observed GLEW buffer deletion through a bounded native registry and an owned forwarding slot observer. Retain the prior measured upload policy. Individual sprites use direct client arrays after a private per-sprite VBO regressed in local testing.
+
+The optimized implementation replaces the two original draw bodies only when no overlapping registered hooks/slot replacements are detected. Otherwise keep original hook dispatch. Unlike upload-only ADR 0005, requiring the original body to draw as well would double-submit; never replay after Rust submission. C++ keeps existing shader/uniform/texture/blend preparation. This is not permission to bypass arbitrary custom-node callbacks or rewrite simulation.
+
+Trigger work is confined to a proven no-op: empty intermediate remap tables for four inspected standard trigger types. Preserve order, duplicate steps, final sentinel, original remap/undo routine and all scheduling. A first-empty-table guard limits overhead in ordinary chains. Unknown/type-specific handlers and hook conflicts forward.
+
+Both controls are real, saved, independent F10 settings, experimental and off by default. Rust/native/GPU tests, optional installed-Cocos comparisons, raw three-way benchmarks and negative results accompany the update. Full game frame time, shader-trigger scenes, texture packs, cross-mod callback order and cross-driver evidence are still required before broad claims or defaults. See [renderer contract](../rust-sprite-submission.md) and [trigger contract](../trigger-remaps.md).

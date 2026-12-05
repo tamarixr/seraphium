@@ -28,6 +28,18 @@
       "type": "bool",
       "default": false
     },
+    "sprite-renderer": {
+      "name": "Rust sprite renderer",
+      "description": "Replace eligible atlas and individual sprite draw submission with Rust. Keeps game shaders, textures and draw order. Experimental; off by default until in-game compatibility is qualified.",
+      "type": "bool",
+      "default": false
+    },
+    "trigger-remaps": {
+      "name": "Faster trigger remaps",
+      "description": "Skip empty intermediate spawn-remap tables while keeping ordered replacements, the final sentinel and original execution. Experimental; does not change trigger timing.",
+      "type": "bool",
+      "default": false
+    },
     "ascii-text": {
       "name": "Faster ASCII text",
       "description": "Use Rust SIMD for Cocos ASCII text conversion, including bitmap labels. Unicode keeps the original conversion. Disabled if another mod hooks that converter.",

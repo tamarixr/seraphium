@@ -20,7 +20,7 @@ SfUnmap unmap;
 void* APIENTRY failMap(uint32_t,intptr_t,intptr_t,uint32_t){return nullptr;}
 uint8_t APIENTRY lostContents(uint32_t target){REQUIRE(unmap(target));return 0;}
 void* APIENTRY previousRange(uint32_t target,intptr_t offset,intptr_t bytes,uint32_t){return mapRange(target,offset,bytes,6);}
-GLuint atlasBuffer=0;
+GLuint atlasBuffer=0,atlasIndexBuffer=0;
 unsigned handled=0;
 unsigned forwarded=0;
 seraphium::AtlasView view{};
@@ -28,7 +28,7 @@ seraphium::AtlasUploadApi api{};
 void APIENTRY forward(uint32_t target,intptr_t offset,intptr_t bytes,const void* input) {
     ++forwarded; originalSub(target,offset,bytes,input);
 }
-void APIENTRY captureBuffers(GLsizei n,GLuint* buffers) { originalGen(n,buffers); if(n==2)atlasBuffer=buffers[0]; }
+void APIENTRY captureBuffers(GLsizei n,GLuint* buffers) { originalGen(n,buffers); if(n==2){atlasBuffer=buffers[0];atlasIndexBuffer=buffers[1];} }
 void APIENTRY stream(GLenum target,intptr_t offset,intptr_t bytes,const void* input) {
     const auto result=seraphium::dispatchAtlasUpload(view,api,target,offset,bytes,input);
     if(result==seraphium::AtlasUploadResult::Uploaded) ++handled;
@@ -195,5 +195,65 @@ void cocosAtlas(const char* dllPath,const char* logoPath) {
     }
     REQUIRE(glGetError()==GL_NO_ERROR);
     std::puts("Complete small Cocos buffers passed: pixels, full VBO bytes, storage size/usage; partial prefix/offset calls preserved");
+    REQUIRE(sf_game_renderer_ready());
+    auto dirty=symbol<bool(*)(void*)>(cocos,"?isDirty@CCTextureAtlas@cocos2d@@QEAA_NXZ");
+    auto setDirty=symbol<void(*)(void*,bool)>(cocos,"?setDirty@CCTextureAtlas@cocos2d@@QEAAX_N@Z");
+    for(unsigned capacity:{512u,2048u,4096u}) {
+        sf_game_forget_atlas(10001);REQUIRE(resize(atlas,capacity));
+        view={static_cast<const uint8_t*>(quads(atlas)),uint64_t(capacity)*96,atlasBuffer};
+        for(unsigned i=0;i<capacity;++i){Quad q=first;q.tl.x+=(i%31)*.001f;update(atlas,&q,i);}
+        originalBytes.resize(view.capacity_bytes);rustBytes.resize(view.capacity_bytes);
+        for(unsigned start:{0u,100u}) {
+            const unsigned count=capacity-start;
+            update(atlas,&first,0);glClear(GL_COLOR_BUFFER_BIT);draw(atlas,count,start);
+            glReadPixels(0,0,128,128,GL_RGBA,GL_UNSIGNED_BYTE,originalPixels.data());
+            bind(0x8892,atlasBuffer);read(0x8892,0,originalBytes.size(),originalBytes.data());bind(0x8892,0);
+            update(atlas,&first,0);const auto beforeDraws=*drawCounter;
+            SfAtlasDraw d{view.vertices,view.capacity_bytes,10001,atlasBuffer,atlasIndexBuffer,count,start,uint8_t(dirty(atlas)),{}};
+            glClear(GL_COLOR_BUFFER_BIT);REQUIRE(sf_game_draw_atlas(&d)==1);setDirty(atlas,false);++*drawCounter;
+            glReadPixels(0,0,128,128,GL_RGBA,GL_UNSIGNED_BYTE,rustPixels.data());
+            bind(0x8892,atlasBuffer);read(0x8892,0,rustBytes.size(),rustBytes.data());bind(0x8892,0);
+            REQUIRE(originalPixels==rustPixels && originalBytes==rustBytes);
+            size_t visible=0;for(size_t px=0;px<rustPixels.size();px+=4)if(rustPixels[px]>200)++visible;REQUIRE(visible>0);
+            REQUIRE(!dirty(atlas) && *drawCounter==beforeDraws+1);
+            d.dirty=0;REQUIRE(sf_game_draw_atlas(&d)==1);
+            REQUIRE(glGetError()==GL_NO_ERROR);
+        }
+    }
+    const unsigned benchCount=4096;
+    sf_game_forget_atlas(10002);REQUIRE(resize(atlas,benchCount));
+    view={static_cast<const uint8_t*>(quads(atlas)),uint64_t(benchCount)*96,atlasBuffer};
+    for(unsigned i=0;i<benchCount;++i)update(atlas,&first,i);
+    draw(atlas,benchCount,0);
+    GLint textureName=0;glGetIntegerv(GL_TEXTURE_BINDING_2D,&textureName);
+    auto bindTexture=symbol<void(*)(unsigned)>(cocos,"?ccGLBindTexture2D@cocos2d@@YAXI@Z");
+    auto enableAttributes=symbol<void(*)(unsigned)>(cocos,"?ccGLEnableVertexAttribs@cocos2d@@YAXI@Z");
+    for(bool change:{false,true}) {
+        std::vector<double> timings[3];
+        for(unsigned trial=0;trial<9;++trial)for(unsigned order=0;order<3;++order) {
+            const unsigned mode=(trial+order)%3;
+            *subSlot=mode==1?&stream:originalSub;
+            auto frame=[&](unsigned n) {
+                if(change){Quad moving=first;moving.tl.x+=(n&1)?.001f:-.001f;update(atlas,&moving,0);}
+                if(mode<2)draw(atlas,benchCount,0);
+                else {
+                    bindTexture(unsigned(textureName));enableAttributes(7);
+                    SfAtlasDraw d{view.vertices,view.capacity_bytes,10002,atlasBuffer,atlasIndexBuffer,benchCount,0,uint8_t(dirty(atlas)),{}};
+                    REQUIRE(sf_game_draw_atlas(&d)==1);setDirty(atlas,false);++*drawCounter;
+                }
+            };
+            for(unsigned w=0;w<128;++w)frame(w);
+            glFinish();const auto begin=std::chrono::steady_clock::now();
+            for(unsigned n=0;n<1000;++n)frame(n);
+            glFinish();timings[mode].push_back(std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-begin).count()/1000);
+            REQUIRE(glGetError()==GL_NO_ERROR);
+        }
+        *subSlot=originalSub;
+        for(unsigned trial=0;trial<9;++trial)std::printf("RUST_COCOS_TRIAL,%u,%u,%.4f,%.4f,%.4f\n",unsigned(change),trial,timings[0][trial],timings[1][trial],timings[2][trial]);
+        for(auto& row:timings)std::sort(row.begin(),row.end());
+        std::printf("Cocos 4096 dirty %u original %.2f us previous %.2f us Rust submission %.2f us new/previous %.3f\n",unsigned(change),timings[0][4],timings[1][4],timings[2][4],timings[2][4]/timings[1][4]);
+    }
+    sf_game_forget_atlas(10002);    sf_game_forget_atlas(10001);sf_game_renderer_release();
+    std::puts("Installed Cocos versus full Rust atlas submission passed: 512/2048/4096 quads, offsets, resize, exact pixels/bytes, dirty and draw-count contract");
     // The host exits after its GL context is destroyed. No game files are changed.
 }

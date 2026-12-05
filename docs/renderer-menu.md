@@ -2,7 +2,7 @@
 
 ## First operational workload
 
-The engine now renders Seraphium's own modal interface. It is a real desktop OpenGL backend, statically linked through the Rust core, using the game's existing context and window backbuffer. No game draw suppression or second presentation path. F10 opens it from menus/editor/paused levels; opening during active gameplay or an existing mouse press is rejected.
+The engine now renders Seraphium's own modal interface. It is a real desktop OpenGL backend, statically linked through the Rust core, using the game's existing context and window backbuffer. This UI workload has no game draw suppression or second presentation path. A separate [opt-in game-sprite adapter](rust-sprite-submission.md) now replaces eligible base draw bodies. F10 opens it from menus/editor/paused levels; opening during active gameplay or an existing mouse press is rejected.
 
 The Rust UI engine owns layout, control state, glyph commands and surfaces. Geode supplies versioned native hooks and settings storage only. The Windows rasterizer uses the installed Segoe UI font to produce a private grayscale coverage atlas; no game font/texture lookup changes and no bundled font license are involved. Current text is English/ASCII with '?' fallback; full Unicode shaping is not implemented.
 

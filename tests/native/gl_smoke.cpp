@@ -99,7 +99,7 @@ int main(int argc, char** argv) {
     if (indexed) { CHECK(blendi && geti); blendi(1,GL_ZERO,GL_ONE,GL_ONE,GL_ZERO); }
     glPixelStorei(GL_UNPACK_ALIGNMENT,8); glPixelStorei(GL_UNPACK_ROW_LENGTH,7);
     CHECK(glGetError() == GL_NO_ERROR);
-    sf_initialize(1,1,0,0); sf_menu_configure(1,0,1,0,0,1,1);
+    sf_initialize(1,1,0,0); sf_menu_configure(1,0,1,0,0,1,1,0,0);
     CHECK(sf_menu_toggle() == 1);
     const auto frame = sf_menu_frame(1280,720,720.f/1080.f);
     if (frame.flags & 2) { auto error = sf_menu_error(); std::fprintf(stderr,"%s\n",error.bytes); }
@@ -142,14 +142,19 @@ int main(int argc, char** argv) {
         std::fwrite(&file,sizeof(file),1,output); std::fwrite(&info,sizeof(info),1,output);
         std::fwrite(image.data(),image.size(),1,output); std::fclose(output);
     }
-    CHECK(sf_menu_event(2,0,0) == 1);
-    CHECK(sf_menu_event(3,0,0) == 1);
-    const auto geometryChanged = sf_menu_frame(1280,720,720.f/1080.f);
-    CHECK(geometryChanged.changed == 16 && (geometryChanged.preferences & 16) == 0 && geometryChanged.batches == 1);
-    CHECK(sf_menu_event(1,0,0) == 1);
-    CHECK(sf_menu_event(3,0,0) == 1);
-    const auto changed = sf_menu_frame(1280,720,720.f/1080.f);
-    CHECK(changed.changed == 1 && (changed.preferences & 1) == 0);
+    CHECK(sf_menu_event(2,0,0) == 1); CHECK(sf_menu_event(3,0,0) == 1);
+    const auto triggerChanged=sf_menu_frame(1280,720,720.f/1080.f);
+    CHECK(triggerChanged.changed==64 && (triggerChanged.preferences&64)!=0);
+    CHECK(sf_menu_event(2,0,0) == 1); CHECK(sf_menu_event(3,0,0) == 1);
+    const auto spriteChanged=sf_menu_frame(1280,720,720.f/1080.f);
+    CHECK(spriteChanged.changed==32 && (spriteChanged.preferences&32)!=0);
+    CHECK(sf_menu_event(2,0,0) == 1); CHECK(sf_menu_event(3,0,0) == 1);
+    const auto geometryChanged=sf_menu_frame(1280,720,720.f/1080.f);
+    CHECK(geometryChanged.changed==16 && (geometryChanged.preferences&16)==0 && geometryChanged.batches==1);
+    for(int step=0;step<3;++step)CHECK(sf_menu_event(1,0,0)==1);
+    CHECK(sf_menu_event(3,0,0)==1);
+    const auto changed=sf_menu_frame(1280,720,720.f/1080.f);
+    CHECK(changed.changed==1 && (changed.preferences&1)==0);
     sf_menu_event(4,0,0); CHECK(!sf_menu_is_open());
     CHECK(sf_menu_frame(0,0,1.f).batches == 0);
     if (!indexed) sf_menu_release();
