@@ -16,7 +16,8 @@ template<class T> T proc(const char* name) {
     CHECK(reinterpret_cast<uintptr_t>(p)>3 && reinterpret_cast<intptr_t>(p)!=-1);
     return reinterpret_cast<T>(p);
 }
-int main(int argc, char**) {
+void cocosAtlas(const char*,const char*);
+int main(int argc, char** argv) {
     WNDCLASSW cls{}; cls.style=CS_OWNDC; cls.lpfnWndProc=DefWindowProcW;
     cls.hInstance=GetModuleHandleW(nullptr); cls.lpszClassName=L"SeraphiumAtlas";
     CHECK(RegisterClassW(&cls));
@@ -94,6 +95,11 @@ int main(int argc, char**) {
     CHECK(sf_stream_upload(reinterpret_cast<const uint8_t*>(grid.data()),0,gridBytes,map,reportLostContents)==2);
     get(0x8892,0x88BC,&integer); CHECK(integer==0);
     std::puts("Rust atlas backend passed: partial-byte preservation, pixels, bindings, mapping and existing GL errors");
+    if(argc==4 && std::strcmp(argv[1],"cocos")==0) {
+        cocosAtlas(argv[2],argv[3]);
+        wglMakeCurrent(nullptr,nullptr); wglDeleteContext(context); ReleaseDC(window,dc); DestroyWindow(window);
+        return 0;
+    }
     if(argc==1) {
         wglMakeCurrent(nullptr,nullptr); wglDeleteContext(context); ReleaseDC(window,dc); DestroyWindow(window);
         return 0;

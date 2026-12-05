@@ -30,3 +30,7 @@ The [paired synthetic benchmark](benchmarks/geometry-streaming.csv) alternates b
 Recorded 2026-12-05 on the local i7-10700K / RTX 3060 Ti machine, Rust 1.100.1, MSVC 19.52. Reproduce with build-native/Release/seraphium_atlas_stream.exe benchmark. With no arguments it runs correctness checks only. Hosts without GL 3.3 return an explicit test skip.
 
 These are synthetic buffer-update/draw results, not Geometry Dash FPS gains. Full licensed-game hook-path testing, levels, transitions, other GPUs/drivers and mod combinations remain required. This is a real game-buffer backend integration, but not a replacement for the complete level renderer. Rust-owned game shaders, material/resource registration and order-preserving draw submission remain later roadmap work.
+
+## Installed-library integration
+
+The same production C++ adapter now passes [installed-Cocos atlas tests](installed-cocos-atlas.md): original indexed quad draws, nonzero offsets, capacity growth, precise pixel/VBO comparison, exact draw counts, guarded forwarding and map/loss recovery. Three paired timing runs reduce isolated native atlas draw/update cost by 40-49% on the local RTX 3060 Ti. This is stronger evidence than the synthetic point test, but still does not qualify Geode hook dispatch, a full game scene or game FPS. No proprietary library is committed; this mode requires the user's own installation.

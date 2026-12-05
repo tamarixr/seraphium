@@ -31,6 +31,8 @@ Before replacing any game submission, establish its owner thread, callbacks, res
 
 See [renderer/menu contract](renderer-menu.md), [validation](testing.md), [roadmap](roadmap.md) and the approved [prioritized backlog](https://github.com/tamarixr/seraphium/blob/docs/research-roadmap/docs/research/backlog.md).
 
-Native comparison against the locally installed licensed Cocos library passes for ASCII lengths 0..4096, Unicode, invalid input, null and oversize. The [text benchmark](benchmarks/ascii-text.md) measures conversion time only. Local validation now comprises 32 Rust tests and 8 native tests, including all three GPU cases. In-game hook dispatch, label timing and frame gains remain unmeasured.
+Native comparison against the locally installed licensed Cocos library passes for ASCII lengths 0..4096, Unicode, invalid input, null and oversize. The [text benchmark](benchmarks/ascii-text.md) measures conversion time only. Local validation now comprises 32 Rust tests and 9 native tests, including all four GPU cases. In-game hook dispatch, label timing and frame gains remain unmeasured.
 
 The [geometry streaming backend](geometry-streaming.md) is integrated at the actual atlas upload boundary. The native GPU benchmark measures synthetic buffer reuse under draw load, not a licensed-game frame. The control is off by default while full runtime compatibility and FPS qualification remain outstanding.
+
+Installed-library atlas validation now passes via the shared production adapter, including resize, partial draws, exact pixel/VBO/draw-count preservation and forced fallback/recovery cases. [Native Cocos measurements](installed-cocos-atlas.md) are separate from synthetic results and remain isolated from full-game frame performance.

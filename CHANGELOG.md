@@ -12,6 +12,10 @@
 
 ### Added
 
+- checked the geometry backend against the installed game's actual cocos atlas renderer
+- matched pixels, vertex buffers and draw counts through offset draws and atlas resizing
+- tested the same upload guards and recovery code that the mod uses, including ci without a gpu
+- added paired native cocos draw results alongside the synthetic gpu benchmark
 - added a rust geometry upload backend for large game sprite batches
 - kept small uploads on the original path and preserved partial-buffer contents
 - added a working geometry streaming switch to f10, off by default while game testing is still pending

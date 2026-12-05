@@ -6,6 +6,7 @@
 #include <cstring>
 #include "seraphium.h"
 #include "atlas_stream.h"
+#include "atlas_upload.h"
 
 using namespace geode::prelude;
 namespace {
@@ -44,29 +45,12 @@ void APIENTRY upload(GLenum target, intptr_t offset, intptr_t size, const void* 
         || ownerThread != GetCurrentThreadId() || ownerContext != wglGetCurrentContext()) {
         original(target,offset,size,input); return;
     }
-    const uint64_t capacity = uint64_t(atlas->m_uCapacity) * sizeof(ccV3F_C4B_T2F_Quad);
-    if (!atlas->m_pQuads || uint64_t(offset)+uint64_t(size)>capacity
-        || uint64_t(offset)+uint64_t(size)>134217728
-        || input != reinterpret_cast<const uint8_t*>(atlas->m_pQuads)+offset) {
-        original(target,offset,size,input); return;
-    }
-    GLint bound=0, storage=0, mapped=0;
-    glGetIntegerv(GL_ARRAY_BUFFER_BINDING,&bound);
-    getBuffer(target,GL_BUFFER_SIZE,&storage);
-    getBuffer(target,GL_BUFFER_MAPPED,&mapped);
-    if (GLuint(bound)!=atlas->m_pBuffersVBO[0] || mapped || storage<0
-        || uint64_t(offset)+uint64_t(size)>uint64_t(storage)) {
-        original(target,offset,size,input); return;
-    }
-    const auto status=sf_stream_upload(static_cast<const uint8_t*>(input),offset,size,mapRange,unmapBuffer);
-    if (status==1) return;
-    quarantine(status==2 ? "driver reported lost mapped-buffer contents" : "range mapping failed");
-    if (status==2) {
-        // A failed unmap invalidates the buffer. Rebuild its CPU-authoritative atlas
-        // data; do not replay a scene or repeat a draw that already happened.
-        bufferData(target,static_cast<intptr_t>(capacity),atlas->m_pQuads,GL_DYNAMIC_DRAW);
-    }
-    original(target,offset,size,input);
+    const seraphium::AtlasView view{reinterpret_cast<const uint8_t*>(atlas->m_pQuads),
+        uint64_t(atlas->m_uCapacity)*sizeof(ccV3F_C4B_T2F_Quad),atlas->m_pBuffersVBO[0]};
+    const seraphium::AtlasUploadApi api{&glGetIntegerv,getBuffer,bufferData,original,mapRange,unmapBuffer};
+    const auto result=seraphium::dispatchAtlasUpload(view,api,target,offset,size,input);
+    if(result==seraphium::AtlasUploadResult::MapFailed) quarantine("range mapping failed");
+    if(result==seraphium::AtlasUploadResult::ContentsLost) quarantine("driver reported lost mapped-buffer contents");
 }
 bool prepare() {
     if (failed || !requested.load(std::memory_order_relaxed)) return false;
