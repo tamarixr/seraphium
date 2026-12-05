@@ -18,9 +18,15 @@
     },
     "safe-mode": {
       "name": "Safe mode",
-      "description": "Disable frame recording. Applies at the next frame boundary. Startup safe mode stays on until restart.",
+      "description": "Disable performance updates and frame recording. Applies at the next frame boundary. Startup safe mode stays on until restart.",
       "type": "bool",
       "default": false
+    },
+    "ascii-text": {
+      "name": "Faster ASCII text",
+      "description": "Use Rust SIMD for Cocos ASCII text conversion, including bitmap labels. Unicode keeps the original conversion. Disabled if another mod hooks that converter.",
+      "type": "bool",
+      "default": true
     },
     "frame-recording": {
       "name": "Frame recording",

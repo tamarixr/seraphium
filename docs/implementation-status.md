@@ -1,13 +1,14 @@
 # Implementation status
 
-Renderer/menu update, 2026-12-05. Continues the existing PR #1 and approved research. PR #2 stays separate and unmerged.
+Text performance update, 2026-12-05. Continues the existing PR #1 and approved research. PR #2 stays separate and unmerged.
 
 ## Working implementation
 
+- First game text fast path: bounded ASCII checks, SSE2 UTF-16 preparation, shared-runtime allocation, original Unicode fallback, exact-address hook conflict checks and a saved independent-menu toggle.
 - Version-gated Geode/Rust integration, bounded frame recorder, nonblocking sampling, exact statistics, dropped counts, live settings and startup safety.
 - Bounded private command queue, adjacent batching, context generations, backend preflight, explicit vertex layouts, rounded surfaces and text quads.
 - Custom Rust desktop OpenGL backend: shader compilation, private VAO/VBO/index buffers, font texture, streamed uploads, submission and scoped state restoration.
-- Independent custom menu: antialiased text, rounded panels, live measured labels, real enable/safe-mode/recording controls, mouse/keyboard navigation and close button.
+- Independent custom menu: antialiased text, rounded panels, live measured labels, real enable/safe-mode/recording/ASCII-text controls, mouse/keyboard navigation and close button.
 - Geode adapter connects pre-swap composition, settings persistence, paired keyboard/touch ownership, wheel/IME capture, focus-loss and active-gameplay restrictions.
 - Safe fallback: failed UI initialization/context ownership closes the menu, records a reason and prevents repeated retry until restart. Game rendering remains original.
 
@@ -19,12 +20,14 @@ Rust tests cover recorder lifecycle/statistics, ABI layouts, glyph preparation, 
 
 Native GPU tests passed locally on RTX 3060 Ti / NVIDIA 621.24 for GL 3.3 core, GL 4.6 compatibility and GL 4.0 core. Tests render pixels, check visible glyph/panel output, require a single batched draw, change actual preferences, verify touched GL state and exercise no-context quarantine. The generated frame was visually inspected. These are native renderer tests, not licensed-GD integration tests.
 
-The [previous foundation CI](https://github.com/tamarixr/seraphium/actions/runs/47525663489) passed with Rust 1.85.1. This update must separately pass the pinned toolchain and Geode package workflow. Hosted machines without GL 3.3 explicitly skip GPU tests; they must not be reported as GPU passes.
+The [previous foundation CI](https://github.com/tamarixr/seraphium/actions/runs/47525663489) passed with Rust 1.85.1. The renderer/menu package also passed [Windows CI](https://github.com/tamarixr/seraphium/actions/runs/47530275639). The text update must separately pass the pinned toolchain and Geode package workflow. Hosted machines without GL 3.3 explicitly skip GPU tests; they must not be reported as GPU passes.
 
 ## Next roadmap gates
 
-Actual GD frame graph and context/overlay ordering, baseline captures, C001-C005 mod scenarios, first measured game optimization, game geometry snapshots and resource-lifetime adapters, texture-pack fidelity, hardware coverage, versioned TOML/migration and compatibility rules remain open.
+Actual GD frame graph and context/overlay ordering, baseline captures, C001-C005 mod scenarios, whole-game performance validation, game geometry snapshots and resource-lifetime adapters, texture-pack fidelity, hardware coverage, versioned TOML/migration and compatibility rules remain open.
 
 Before replacing any game submission, establish its owner thread, callbacks, resources and observable state; demonstrate fidelity and performance, with original fallback available before irreversible submission. The private UI renderer is the first operational engine scope, not completion of the full renderer roadmap.
 
 See [renderer/menu contract](renderer-menu.md), [validation](testing.md), [roadmap](roadmap.md) and the approved [prioritized backlog](https://github.com/tamarixr/seraphium/blob/docs/research-roadmap/docs/research/backlog.md).
+
+Native comparison against the locally installed licensed Cocos library passes for ASCII lengths 0..4096, Unicode, invalid input, null and oversize. The [text benchmark](benchmarks/ascii-text.md) measures conversion time only. Local validation now comprises 31 Rust tests and 7 native tests, including all three GPU cases. In-game hook dispatch, label timing and frame gains remain unmeasured.

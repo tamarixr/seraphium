@@ -28,6 +28,7 @@ Stop on a failed command. Tests remain active in Release:
 | Test | Coverage |
 | --- | --- |
 | seraphium_ffi | Real C/Rust linking, layouts, recording/safety/session calls, menu settings and startup restrictions |
+| seraphium_ascii_text | Real native/Rust text adapter, FFI bounds and fallback; optional installed-Cocos parity and timing |
 | seraphium_frame_clock | Actual native interval/RAII helpers and nested/exception paths |
 | seraphium_input_ownership | Captured versus forwarded key releases and multiple touch IDs |
 | seraphium_gl_smoke | Hidden native GL 3.3 core window, actual UI pixels/settings/batching/state restoration |
@@ -39,3 +40,7 @@ GPU tests return 77 when the host lacks the required context; CTest marks them s
 Each GPU case seeds non-default framebuffer, VAO/array/index/unpack buffers, active texture/sampler, viewport, color mask, blend, depth/cull/scissor and pixel-unpack state. It requires restoration and no GL errors, reads real backbuffer pixels and saves seraphium-menu.bmp in the test working directory for inspection. It also checks no-context failure and restart-only quarantine.
 
 Native tests do not compile Geode or simulate its hook ordering. The package workflow separately compiles the complete adapter. Licensed GD smoke tests and real mod combinations remain required before release; see [compatibility](../COMPATIBILITY.md).
+
+## Installed Cocos text comparison
+
+Run the native ASCII executable with the absolute path to a licensed installed libcocos2d.dll. Without an argument it performs portable adapter checks only; CI has no game binary and does not claim Cocos parity. The executable preloads system XInput to avoid loading the game's Geode proxy into the benchmark host. It checks all ASCII lengths 0..4096, Unicode, invalid UTF-8, null and oversized text, then alternates nine baseline/adapter timing pairs per length. See [reproduction and recorded results](benchmarks/ascii-text.md). No game binary is copied or committed.

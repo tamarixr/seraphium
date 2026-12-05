@@ -69,6 +69,7 @@ void presentMenu() noexcept {
         if (result.changed & 1) mod->setSettingValue("enabled", (result.preferences & 1) != 0);
         if (result.changed & 2) mod->setSettingValue("safe-mode", (result.preferences & 2) != 0);
         if (result.changed & 4) mod->setSettingValue("frame-recording", (result.preferences & 4) != 0);
+        if (result.changed & 8) mod->setSettingValue("ascii-text", (result.preferences & 8) != 0);
         static bool reported = false;
         if ((result.flags & 2) && !reported) {
             const auto error = sf_menu_error();

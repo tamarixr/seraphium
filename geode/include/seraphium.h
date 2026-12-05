@@ -40,13 +40,16 @@ typedef struct SfMenuFrame {
     uint32_t batches;
 } SfMenuFrame;
 typedef struct SfMenuError { uint8_t bytes[256]; } SfMenuError;
-void sf_menu_configure(uint8_t supported, uint8_t forced_safe, uint8_t enabled, uint8_t safe_mode, uint8_t record);
+void sf_menu_configure(uint8_t supported, uint8_t forced_safe, uint8_t enabled, uint8_t safe_mode, uint8_t record, uint8_t ascii_text);
 uint8_t sf_menu_is_open(void);
 uint8_t sf_menu_toggle(void);
 uint8_t sf_menu_event(uint32_t kind, float x, float y);
 SfMenuFrame sf_menu_frame(int32_t width, int32_t height, float scale);
 SfMenuError sf_menu_error(void);
 void sf_menu_release(void);
+
+uint8_t sf_ascii_widen(const uint8_t* input, uint32_t length, uint16_t* output, uint32_t capacity);
+uint8_t sf_ascii_check(const uint8_t* input, uint32_t length);
 
 #ifdef __cplusplus
 }

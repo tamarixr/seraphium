@@ -10,6 +10,13 @@ target_include_directories(seraphium_ffi PRIVATE ../../geode/include)
 target_link_libraries(seraphium_ffi PRIVATE "${SERAPHIUM_RUST_LIBRARY}"
     advapi32 bcrypt dbghelp gdi32 opengl32 ntdll synchronization userenv ws2_32)
 add_test(NAME seraphium_ffi COMMAND seraphium_ffi)
+add_executable(seraphium_ascii_text ascii_text.cpp)
+target_compile_features(seraphium_ascii_text PRIVATE cxx_std_17)
+target_include_directories(seraphium_ascii_text PRIVATE ../../geode/include)
+target_compile_definitions(seraphium_ascii_text PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(seraphium_ascii_text PRIVATE "${SERAPHIUM_RUST_LIBRARY}"
+    advapi32 bcrypt dbghelp gdi32 opengl32 ntdll synchronization userenv ws2_32)
+add_test(NAME seraphium_ascii_text COMMAND seraphium_ascii_text)
 add_executable(seraphium_frame_clock frame_clock.cpp)
 target_compile_features(seraphium_frame_clock PRIVATE cxx_std_17)
 target_include_directories(seraphium_frame_clock PRIVATE ../../geode/include)

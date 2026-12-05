@@ -1,6 +1,6 @@
 # Architecture
 
-Geode owns version-specific integration and the hook chain. Rust owns runtime state, commands, the OpenGL backend, text preparation and menu behavior. The Rust static library now links the render, GL and UI crates into the game DLL. No game pointer crosses the C boundary.
+Geode owns version-specific integration and the hook chain. Rust owns runtime state, commands, the OpenGL backend, text preparation and menu behavior. The Rust static library now links the render, GL and UI crates into the game DLL. No game object pointer crosses the C boundary; the text adapter borrows bounded byte buffers only.
 
 ## Recorder
 
@@ -35,3 +35,11 @@ The Rust host synchronizes actual preferences, caches measured labels and return
 Keyboard, touch, scroll and IME adapters preserve original calls when not owned by the modal menu. Per-key and per-touch ownership preserves paired releases even after close. Keys already forwarded before opening continue to the game. IME text/deletion is blocked while the menu owns focus, without detaching the game's text delegate. Active gameplay blocks opening and closes the menu on transition; focus loss also closes it.
 
 Input adapters use Geode hooks, not an independent hook framework. Actual cross-mod ordering remains unverified. Full level rendering, Vulkan, dynamic core linkage and public API stabilization remain later milestones behind measurements and compatibility tests.
+
+## ASCII text conversion
+
+The native adapter hooks the exported Cocos cc_utf8_to_utf16 function once, leaving bitmap-label virtual methods and glyph construction unchanged. An atomic feature switch is independent of frame recording. Settings/first-frame checks gate GD 2.2091, master, safe mode, startup restrictions and the feature preference, and latch fallback if another Geode mod owns a hook at the same address.
+
+The shim bounds the C-string scan at 4,097 bytes, validates ASCII before allocating, then gives Rust a disjoint borrowed input and caller-owned UTF-16 output. SSE2 widens 16 bytes at a time; a scalar tail and NUL terminator preserve Cocos's output/size contract. Native malloc/free stay in the shared release UCRT; no Rust allocation is returned to Cocos. Non-ASCII, oversize, null or failed output preparation delegates exactly once to the original hook chain. No game state, string ownership or callbacks are cached or skipped.
+
+This optimizes a pure text helper, including bitmap-label updates, without adding a second label hook. Runtime hook dispatch and whole-label costs remain outside the native conversion benchmark. Late unregistered or dynamically installed third-party hooks remain a compatibility limitation.

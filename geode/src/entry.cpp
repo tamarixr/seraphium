@@ -7,6 +7,7 @@
 #include <windows.h>
 #include "seraphium.h"
 #include "frame_clock.h"
+#include "performance.h"
 
 using namespace geode::prelude;
 using Clock = std::chrono::steady_clock;
@@ -20,16 +21,21 @@ static void applySettings() noexcept {
     try {
         auto* mod = Mod::get();
         const auto supported = Loader::get()->getGameVersion() == "2.2091";
+        seraphium::configurePerformance(supported && !startupSafeMode
+            && mod->getSettingValue<bool>("enabled")
+            && !mod->getSettingValue<bool>("safe-mode")
+            && mod->getSettingValue<bool>("ascii-text"));
         sf_initialize(supported,
             mod->getSettingValue<bool>("enabled"),
             startupSafeMode || mod->getSettingValue<bool>("safe-mode"),
             mod->getSettingValue<bool>("frame-recording"));
         sf_menu_configure(supported, startupSafeMode,
             mod->getSettingValue<bool>("enabled"), mod->getSettingValue<bool>("safe-mode"),
-            mod->getSettingValue<bool>("frame-recording"));
+            mod->getSettingValue<bool>("frame-recording"), mod->getSettingValue<bool>("ascii-text"));
     } catch (...) {
+        seraphium::configurePerformance(false);
         sf_disable();
-        sf_menu_configure(0, 1, 0, 1, 0);
+        sf_menu_configure(0, 1, 0, 1, 0, 0);
     }
 }
 
@@ -44,7 +50,7 @@ $on_mod(Loaded) {
     startupSafeMode = (safeEnv && std::string_view(safeEnv) == "1")
         || (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
     applySettings();
-    for (auto key : {"enabled", "safe-mode", "frame-recording"}) {
+    for (auto key : {"enabled", "safe-mode", "frame-recording", "ascii-text"}) {
         listenForSettingChanges<bool>(key, [](bool) {
             settingsPending.store(true, std::memory_order_release);
         });
@@ -67,7 +73,9 @@ class $modify(SeraphiumDirector, CCDirector) {
             CCDirector::drawScene();
             return;
         }
-        if (settingsPending.exchange(false, std::memory_order_acq_rel)) {
+        static bool firstFrame = true;
+        if (settingsPending.exchange(false, std::memory_order_acq_rel) || firstFrame) {
+            firstFrame = false;
             applySettings();
         }
         const auto session = sf_session();

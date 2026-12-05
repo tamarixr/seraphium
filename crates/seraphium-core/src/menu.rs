@@ -69,6 +69,7 @@ impl Host {
                 Control::Enabled => 1,
                 Control::SafeMode => 2,
                 Control::Recording => 4,
+                Control::AsciiText => 8,
             };
         }
         OPEN.store(self.menu.is_open(), Ordering::Release);
@@ -140,7 +141,8 @@ impl Host {
                 | (u32::from(FAILED.load(Ordering::Acquire)) << 1),
             preferences: u32::from(self.preferences.enabled)
                 | (u32::from(self.preferences.safe_mode) << 1)
-                | (u32::from(self.preferences.recording) << 2),
+                | (u32::from(self.preferences.recording) << 2)
+                | (u32::from(self.preferences.ascii_text) << 3),
             changed: self.changed,
             batches,
         }
@@ -165,6 +167,7 @@ pub extern "C" fn sf_menu_configure(
     enabled: u8,
     safe: u8,
     record: u8,
+    ascii_text: u8,
 ) {
     ALLOWED.store(
         supported == 1 && forced_safe == 0 && safe == 0,
@@ -189,6 +192,7 @@ pub extern "C" fn sf_menu_configure(
             enabled: enabled == 1,
             safe_mode: safe != 0,
             recording: record == 1,
+            ascii_text: ascii_text == 1,
         };
         host.last_metrics = None;
         if !host.allowed {

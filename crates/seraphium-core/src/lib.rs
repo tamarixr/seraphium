@@ -1,5 +1,6 @@
 #[cfg(windows)]
 mod menu;
+mod performance;
 mod timing;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};

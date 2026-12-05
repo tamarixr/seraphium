@@ -12,6 +12,10 @@
 
 ### Added
 
+- added the first game text optimization: rust simd for ascii conversion
+- removed the temporary text copy from that path and kept unicode on the original converter
+- added its own switch to the f10 menu, plus safe-mode and mod-hook fallback
+- compared the output and conversion time with the installed game's cocos library
 - added the working rust opengl renderer for seraphium's own ui
 - added the f10 menu with rounded panels, proper text and real settings
 - added live frame readings, mouse controls and keyboard navigation
@@ -25,7 +29,7 @@
 - started the separate rust menu library with scaling, focus and mouse controls
 - added native c/rust tests and more checks before the windows build
 
-the custom menu is connected now. replacing the game's level renderer comes next, with actual comparisons first. no game fps results yet.
+the first text optimization is connected now. conversion is measurably faster in the native test; game fps and full mod compatibility still need testing. replacing the level renderer is still ahead.
 
 ## [0.1.0-alpha.1]
 

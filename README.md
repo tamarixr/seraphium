@@ -2,7 +2,7 @@
 
 A Rust-based rendering and performance mod for Geometry Dash.
 
-**Status:** experimental alpha. Includes a custom Rust OpenGL renderer and an independent settings menu. The renderer currently draws Seraphium's own interface; replacing GD's level geometry remains a later, measured migration. No game FPS gains are claimed.
+**Status:** experimental alpha. Includes a custom Rust OpenGL renderer, an independent settings menu and a measured Rust fast path for Cocos ASCII text conversion. The renderer currently draws Seraphium's own interface; replacing GD's level geometry remains a later, measured migration. No game FPS gains are claimed.
 
 Windows x64, Geometry Dash 2.2091, Geode 6.1.0. The custom menu requires desktop OpenGL 3.3 or newer.
 
@@ -10,13 +10,19 @@ Windows x64, Geometry Dash 2.2091, Geode 6.1.0. The custom menu requires desktop
 
 Press **F10** from a game menu, the editor, or a paused level. F10 and Escape close it. Use the mouse, Tab / Shift+Tab or arrows to navigate, and Enter / Space to change a setting. The menu does not open during active gameplay or while a mouse button is held.
 
-The independent Rust UI has rounded panels, antialiased system-font text, working master/safe-mode/recording controls and measured frame readings. Unavailable readings are labeled. Preferences use Geode's existing persistence adapter; the menu itself uses no Geode UI widgets.
+The independent Rust UI has rounded panels, antialiased system-font text, working master/safe-mode/recording/ASCII-text controls and measured frame readings. Unavailable readings are labeled. Preferences use Geode's existing persistence adapter; the menu itself uses no Geode UI widgets.
 
 ![Custom menu rendered by the native OpenGL test](docs/screenshots/menu.png)
 
 Native renderer capture; frame recording is off in this example. This is not a game compatibility screenshot.
 
-Safe mode closes the custom menu and disables recording. Turn safe mode off through Geode's settings to open the menu again. A disabled master switch leaves the settings menu accessible for re-enabling Seraphium. A renderer failure closes the menu until restart and logs its reason; Geode settings remain available.
+Safe mode closes the custom menu and disables optimizations and recording. Turn safe mode off through Geode's settings to open the menu again. A disabled master switch leaves the settings menu accessible for re-enabling Seraphium. A renderer failure closes the menu until restart and logs its reason; Geode settings remain available.
+
+## Text performance
+
+The enabled-by-default ASCII text optimization avoids Cocos's temporary string copy and general UTF-8 conversion for text up to 4,096 bytes. Rust widens ASCII with SSE2; native code allocates the result with the same shared Windows runtime heap that Cocos frees. Unicode, malformed UTF-8, longer strings and allocation failures use the original converter.
+
+Toggle **faster ASCII text** in F10 or Geode settings. Master-off and safe mode disable it at the next frame boundary. Other mods hooking the same converter disable this fast path when detected at configuration/first-frame checks. Label methods, glyph layout and rendering remain original. See the [benchmark and limitations](docs/benchmarks/ascii-text.md).
 
 ## Build and installation
 
