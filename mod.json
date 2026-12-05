@@ -1,0 +1,32 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "win": "2.2091"
+  },
+  "id": "tamarixr.seraphium",
+  "name": "Seraphium",
+  "version": "v0.1.0-alpha.1",
+  "developer": "tamarixr",
+  "description": "Experimental Rust performance and frame diagnostics mod.",
+  "repository": "https://github.com/tamarixr/seraphium",
+  "settings": {
+    "enabled": {
+      "name": "Enable Seraphium",
+      "description": "Master switch. Restart to apply.",
+      "type": "bool",
+      "default": true
+    },
+    "safe-mode": {
+      "name": "Safe mode",
+      "description": "Disable frame recording and future optimizations. Restart to apply.",
+      "type": "bool",
+      "default": false
+    },
+    "frame-recording": {
+      "name": "Frame recording",
+      "description": "Log rolling frame timing locally. Restart to apply.",
+      "type": "bool",
+      "default": false
+    }
+  }
+}

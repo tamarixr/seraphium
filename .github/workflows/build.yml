@@ -1,0 +1,45 @@
+name: Build Seraphium
+on:
+  pull_request:
+    paths:
+      - '**.rs'
+      - '**.cpp'
+      - '**.h'
+      - '**.toml'
+      - Cargo.lock
+      - CMakeLists.txt
+      - mod.json
+      - logo.png
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seraphium-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - name: Test Rust core
+        run: cargo test --locked --workspace
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
+      - name: Build Geode package
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          sdk: given
+          target: Win64
+          use-lto: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Seraphium-Windows
+          path: ${{ steps.build.outputs.build-output }}
+          if-no-files-found: error
