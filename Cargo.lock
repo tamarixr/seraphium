@@ -5,3 +5,14 @@ version = 4
 [[package]]
 name = "seraphium-core"
 version = "0.1.0-alpha.1"
+
+[[package]]
+name = "seraphium-render"
+version = "0.1.0-alpha.1"
+
+[[package]]
+name = "seraphium-ui"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "seraphium-render",
+]

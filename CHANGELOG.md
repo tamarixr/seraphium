@@ -1,5 +1,27 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- frame recording no longer waits for a busy recorder lock
+- fixed old frame intervals carrying over after turning recording back on
+- stopped nested draw calls from getting counted twice
+- kept failed recording disabled until restart instead of letting settings turn it back on
+- added the windows synchronization library needed by newer rust toolchains
+
+### Added
+
+- settings now apply at the next frame instead of needing a restart
+- hold shift while the mod loads to start in safe mode
+- reports now show dropped samples
+- made frame reports cheaper without changing the percentile results
+- started the rust command queue with adjacent batching and resource checks
+- started the separate rust menu library with scaling, focus and mouse controls
+- added native c/rust tests and more checks before the windows build
+
+the renderer and menu libraries aren't connected to the game yet. no game fps results yet.
+
 ## [0.1.0-alpha.1]
 
 ### Added

@@ -18,3 +18,5 @@
 15. Maintain supported GD versions and release packages. Later investigate a custom installer, macOS and Android.
 
 First public release: a small validated performance mod. No FPS bypass, frame generation, gameplay changes, automatic telemetry or Bismuth code. DLSS/FSR and alternative graphics backends are conditional on measured benefits. No benchmark website at launch.
+
+Current progress and open gates are tracked in [implementation status](implementation-status.md). The full approved research, requirements and prioritized backlog are on [docs/research-roadmap](https://github.com/tamarixr/seraphium/tree/docs/research-roadmap/docs/research), pending the separate documentation PR. The command/menu foundations do not complete the game renderer phases or the baseline gate.

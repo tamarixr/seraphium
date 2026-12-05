@@ -1,15 +1,32 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/CCDirector.hpp>
 #include <chrono>
+#include <atomic>
 #include <cstdlib>
 #include <string_view>
 #include <windows.h>
 #include "seraphium.h"
+#include "frame_clock.h"
 
 using namespace geode::prelude;
 using Clock = std::chrono::steady_clock;
 
 static_assert(sizeof(SfFrameStats) == 48);
+static_assert(alignof(SfFrameStats) == 8);
+static std::atomic_bool settingsPending{false};
+static bool startupSafeMode = false;
+
+static void applySettings() noexcept {
+    try {
+        auto* mod = Mod::get();
+        sf_initialize(Loader::get()->getGameVersion() == "2.2091",
+            mod->getSettingValue<bool>("enabled"),
+            startupSafeMode || mod->getSettingValue<bool>("safe-mode"),
+            mod->getSettingValue<bool>("frame-recording"));
+    } catch (...) {
+        sf_disable();
+    }
+}
 
 static uint64_t ns(Clock::duration duration) noexcept {
     auto count = std::chrono::duration_cast<std::chrono::nanoseconds>(duration).count();
@@ -17,17 +34,16 @@ static uint64_t ns(Clock::duration duration) noexcept {
 }
 
 $on_mod(Loaded) {
-    auto* mod = Mod::get();
     const auto version = Loader::get()->getGameVersion();
     const auto* safeEnv = std::getenv("SERAPHIUM_SAFE_MODE");
-    const bool safeMode = mod->getSettingValue<bool>("safe-mode")
-        || (safeEnv && std::string_view(safeEnv) == "1");
-    const bool active = sf_initialize(
-        version == "2.2091",
-        mod->getSettingValue<bool>("enabled"),
-        safeMode,
-        mod->getSettingValue<bool>("frame-recording")
-    ) != 0;
+    startupSafeMode = (safeEnv && std::string_view(safeEnv) == "1")
+        || (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+    applySettings();
+    for (auto key : {"enabled", "safe-mode", "frame-recording"}) {
+        listenForSettingChanges<bool>(key, [](bool) {
+            settingsPending.store(true, std::memory_order_release);
+        });
+    }
 
     SYSTEM_INFO system{};
     GetSystemInfo(&system);
@@ -35,32 +51,39 @@ $on_mod(Loaded) {
     memory.dwLength = sizeof(memory);
     const auto ramMiB = GlobalMemoryStatusEx(&memory) ? memory.ullTotalPhys / 1048576 : 0;
     log::info("Seraphium alpha: GD {}, recording {}, logical CPUs {}, RAM MiB {}, mods enumerated {}",
-        version, active, system.dwNumberOfProcessors, ramMiB, Loader::get()->getAllMods().size());
+        version, sf_is_active() != 0, system.dwNumberOfProcessors, ramMiB, Loader::get()->getAllMods().size());
 }
 
 class $modify(SeraphiumDirector, CCDirector) {
     void drawScene() {
-        if (!sf_is_active()) {
+        static thread_local bool entered = false;
+        seraphium::DrawScope scope(entered);
+        if (!scope.owner()) {
+            CCDirector::drawScene();
+            return;
+        }
+        if (settingsPending.exchange(false, std::memory_order_acq_rel)) {
+            applySettings();
+        }
+        const auto session = sf_session();
+        static thread_local seraphium::FrameClock frameClock;
+        if ((session & 1) == 0) {
+            frameClock.begin(session, 0);
             CCDirector::drawScene();
             return;
         }
 
-        static thread_local Clock::time_point previous{};
         const auto start = Clock::now();
-        const auto interval = previous == Clock::time_point{} ? 0 : ns(start - previous);
-        previous = start;
+        const auto interval = frameClock.begin(session, ns(start.time_since_epoch()));
         CCDirector::drawScene();
         const auto duration = ns(Clock::now() - start);
-        if (!sf_record_frame(interval, duration)) {
-            return;
-        }
-        const auto stats = sf_frame_stats();
+        const auto stats = sf_record_frame_report(session, interval, duration);
         if (stats.samples == 0 || stats.mean_interval_ns == 0) {
             return;
         }
-        log::info("Frames {} (window {}): {:.1f} FPS, mean {:.3f} ms, p99 {:.3f} ms, p99.9 {:.3f} ms, drawScene wall {:.3f} ms",
+        log::info("Frames {} (window {}): {:.1f} FPS, mean {:.3f} ms, p99 {:.3f} ms, p99.9 {:.3f} ms, drawScene wall {:.3f} ms, dropped samples {}",
             stats.total_samples, stats.samples, 1e9 / stats.mean_interval_ns,
             stats.mean_interval_ns / 1e6, stats.p99_interval_ns / 1e6,
-            stats.p999_interval_ns / 1e6, stats.mean_draw_ns / 1e6);
+            stats.p999_interval_ns / 1e6, stats.mean_draw_ns / 1e6, sf_dropped_samples());
     }
 };

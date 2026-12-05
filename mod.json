@@ -12,19 +12,19 @@
   "settings": {
     "enabled": {
       "name": "Enable Seraphium",
-      "description": "Master switch. Restart to apply.",
+      "description": "Master switch. Applies at the next frame boundary.",
       "type": "bool",
       "default": true
     },
     "safe-mode": {
       "name": "Safe mode",
-      "description": "Disable frame recording and future optimizations. Restart to apply.",
+      "description": "Disable frame recording. Applies at the next frame boundary. Startup safe mode stays on until restart.",
       "type": "bool",
       "default": false
     },
     "frame-recording": {
       "name": "Frame recording",
-      "description": "Log rolling frame timing locally. Restart to apply.",
+      "description": "Log rolling frame timing locally. Applies at the next frame boundary.",
       "type": "bool",
       "default": false
     }

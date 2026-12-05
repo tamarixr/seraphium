@@ -1,5 +1,6 @@
 const WINDOW: usize = 600;
 const REPORT_EVERY: u64 = 300;
+const _: () = assert!(WINDOW > 0 && WINDOW < 1000);
 
 #[repr(C)]
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
@@ -18,6 +19,8 @@ pub(crate) struct Recorder {
     cursor: usize,
     len: usize,
     total: u64,
+    interval_sum: u128,
+    draw_sum: u128,
 }
 
 impl Recorder {
@@ -28,6 +31,8 @@ impl Recorder {
             cursor: 0,
             len: 0,
             total: 0,
+            interval_sum: 0,
+            draw_sum: 0,
         }
     }
 
@@ -35,6 +40,10 @@ impl Recorder {
         if interval_ns == 0 {
             return false;
         }
+        self.interval_sum -= u128::from(self.intervals[self.cursor]);
+        self.draw_sum -= u128::from(self.draw_times[self.cursor]);
+        self.interval_sum += u128::from(interval_ns);
+        self.draw_sum += u128::from(draw_ns);
         self.intervals[self.cursor] = interval_ns;
         self.draw_times[self.cursor] = draw_ns;
         self.cursor = (self.cursor + 1) % WINDOW;
@@ -43,29 +52,35 @@ impl Recorder {
         self.total % REPORT_EVERY == 0
     }
 
+    #[inline(never)]
     pub(crate) fn stats(&self) -> FrameStats {
         if self.len == 0 {
             return FrameStats::default();
         }
         let mut sorted = self.intervals;
         let values = &mut sorted[..self.len];
-        values.sort_unstable();
+        let rank = (self.len * 99).div_ceil(100) - 1;
+        let (_, selected, upper) = values.select_nth_unstable(rank);
+        let p99 = *selected;
+        let p999 = upper.iter().copied().max().unwrap_or(p99);
         FrameStats {
             samples: self.len as u64,
             total_samples: self.total,
-            mean_interval_ns: mean(values),
-            p99_interval_ns: percentile(values, 99, 100),
-            p999_interval_ns: percentile(values, 999, 1000),
-            mean_draw_ns: mean(&self.draw_times[..self.len]),
+            mean_interval_ns: (self.interval_sum / self.len as u128) as u64,
+            p99_interval_ns: p99,
+            p999_interval_ns: p999,
+            mean_draw_ns: (self.draw_sum / self.len as u128) as u64,
         }
     }
 }
 
+#[cfg(test)]
 fn mean(values: &[u64]) -> u64 {
     let sum: u128 = values.iter().map(|&v| u128::from(v)).sum();
     (sum / values.len() as u128) as u64
 }
 
+#[cfg(test)]
 fn percentile(sorted: &[u64], numerator: usize, denominator: usize) -> u64 {
     let rank = (sorted.len() * numerator).div_ceil(denominator);
     sorted[rank.max(1) - 1]
@@ -119,5 +134,66 @@ mod tests {
         assert_eq!(s.p99_interval_ns, 594);
         assert_eq!(s.p999_interval_ns, 600);
         assert_eq!(s.mean_draw_ns, u64::MAX);
+    }
+
+    #[test]
+    fn selection_and_running_sums_match_sorted_reference_at_every_window_size() {
+        let mut r = Recorder::new();
+        let mut random = 17_u64;
+        for _ in 0..1800 {
+            random = random.wrapping_mul(6364136223846793005).wrapping_add(1);
+            r.record(random.max(1), random.rotate_left(21));
+            let mut reference = r.intervals[..r.len].to_vec();
+            reference.sort_unstable();
+            let s = r.stats();
+            assert_eq!(s.p99_interval_ns, percentile(&reference, 99, 100));
+            assert_eq!(s.p999_interval_ns, percentile(&reference, 999, 1000));
+            assert_eq!(s.mean_interval_ns, mean(&reference));
+            assert_eq!(s.mean_draw_ns, mean(&r.draw_times[..r.len]));
+        }
+    }
+
+    #[test]
+    #[ignore = "isolated CPU microbenchmark; run in release mode"]
+    fn benchmark_statistics() {
+        use std::{hint::black_box, time::Instant};
+        let mut r = Recorder::new();
+        let mut random = 17_u64;
+        for _ in 0..WINDOW {
+            random = random.wrapping_mul(6364136223846793005).wrapping_add(1);
+            r.record(random.max(1), random.rotate_left(21));
+        }
+        let repetitions = 20_000;
+        println!("pair,sorted_reference_ns,selection_ns");
+        for pair in 0..10 {
+            let old = || {
+                let start = Instant::now();
+                for _ in 0..repetitions {
+                    let mut sorted = black_box(r.intervals);
+                    sorted.sort_unstable();
+                    black_box((
+                        mean(&sorted),
+                        percentile(&sorted, 99, 100),
+                        percentile(&sorted, 999, 1000),
+                        mean(black_box(&r.draw_times)),
+                    ));
+                }
+                start.elapsed().as_nanos() / repetitions
+            };
+            let new = || {
+                let start = Instant::now();
+                for _ in 0..repetitions {
+                    black_box(black_box(&r).stats());
+                }
+                start.elapsed().as_nanos() / repetitions
+            };
+            let (before, after) = if pair % 2 == 0 {
+                (old(), new())
+            } else {
+                let after = new();
+                (old(), after)
+            };
+            println!("{pair},{before},{after}");
+        }
     }
 }
