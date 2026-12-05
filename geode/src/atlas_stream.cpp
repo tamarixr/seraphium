@@ -41,7 +41,8 @@ void quarantine(const char* reason) {
 void APIENTRY upload(GLenum target, intptr_t offset, intptr_t size, const void* input) {
     auto* atlas = currentAtlas;
     if (!requested.load(std::memory_order_relaxed) || failed || !atlas || target != GL_ARRAY_BUFFER
-        || size < 262144 || size > 67108864 || offset < 0 || !input
+        || size < 192000 || size > 67108864 || offset < 0 || !input
+        || (size<262144 && (offset!=0 || uint64_t(size)!=uint64_t(atlas->m_uCapacity)*sizeof(ccV3F_C4B_T2F_Quad)))
         || ownerThread != GetCurrentThreadId() || ownerContext != wglGetCurrentContext()) {
         original(target,offset,size,input); return;
     }
@@ -49,7 +50,7 @@ void APIENTRY upload(GLenum target, intptr_t offset, intptr_t size, const void* 
         uint64_t(atlas->m_uCapacity)*sizeof(ccV3F_C4B_T2F_Quad),atlas->m_pBuffersVBO[0]};
     const seraphium::AtlasUploadApi api{&glGetIntegerv,getBuffer,bufferData,original,mapRange,unmapBuffer};
     const auto result=seraphium::dispatchAtlasUpload(view,api,target,offset,size,input);
-    if(result==seraphium::AtlasUploadResult::MapFailed) quarantine("range mapping failed");
+    if(result==seraphium::AtlasUploadResult::MapFailed) quarantine("vertex-buffer mapping failed");
     if(result==seraphium::AtlasUploadResult::ContentsLost) quarantine("driver reported lost mapped-buffer contents");
 }
 bool prepare() {
@@ -84,7 +85,7 @@ bool prepare() {
     auto patch=Mod::get()->patch(slot,bytes);
     if (patch.isErr()) { quarantine("GLEW upload slot already patched or unavailable"); return false; }
     ownerContext=context; ownerThread=GetCurrentThreadId();
-    log::info("Rust geometry streaming active for atlas uploads of at least 256 KiB");
+    log::info("Rust geometry streaming active: large ranges and complete medium buffers");
     return true;
 }
 }

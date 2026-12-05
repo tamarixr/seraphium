@@ -17,20 +17,49 @@ pub unsafe fn stream_upload(
     map: Option<Map>,
     unmap: Option<Unmap>,
 ) -> u8 {
+    unsafe { copy_upload(input, offset, bytes, map, unmap, 6, 256 * 1024) }
+}
+
+/// Replaces every byte of a complete medium atlas buffer, allowing driver storage renaming.
+///
+/// # Safety
+/// The stream_upload contract applies. In addition, the bound buffer's actual
+/// storage size must equal bytes: no untouched prefix or tail may exist.
+pub unsafe fn stream_replace(
+    input: *const u8,
+    bytes: u64,
+    map: Option<Map>,
+    unmap: Option<Unmap>,
+) -> u8 {
+    if bytes >= 256 * 1024 {
+        return 0;
+    }
+    unsafe { copy_upload(input, 0, bytes, map, unmap, 10, 192_000) }
+}
+
+unsafe fn copy_upload(
+    input: *const u8,
+    offset: u64,
+    bytes: u64,
+    map: Option<Map>,
+    unmap: Option<Unmap>,
+    flags: u32,
+    minimum: u64,
+) -> u8 {
     let (Some(map), Some(unmap)) = (map, unmap) else {
         return 0;
     };
     if input.is_null()
-        || !(256 * 1024..=64 * 1024 * 1024).contains(&bytes)
+        || !(minimum..=64 * 1024 * 1024).contains(&bytes)
         || offset
             .checked_add(bytes)
             .is_none_or(|end| end > 128 * 1024 * 1024)
     {
         return 0;
     }
-    // WRITE | INVALIDATE_RANGE preserves all bytes outside this exact range and
-    // lets the driver manage hazards. Never use UNSYNCHRONIZED or invalidate-buffer.
-    let destination = unsafe { map(0x8892, offset as isize, bytes as isize, 0x2 | 0x4) };
+    // Both strategies let the driver manage pending GPU reads. INVALIDATE_BUFFER
+    // is permitted only by the whole-storage entry point; never use UNSYNCHRONIZED.
+    let destination = unsafe { map(0x8892, offset as isize, bytes as isize, flags) };
     if destination.is_null() {
         return 0;
     }
@@ -84,5 +113,13 @@ mod tests {
             0
         );
         assert_eq!(unsafe { stream_upload(&value, 0, 262144, None, None) }, 0);
+        for bytes in [0, 65535, 191999, 262144, u64::MAX] {
+            assert_eq!(
+                unsafe {
+                    stream_replace(&value, bytes, Some(forbidden_map), Some(forbidden_unmap))
+                },
+                0
+            );
+        }
     }
 }

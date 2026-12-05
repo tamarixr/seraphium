@@ -30,3 +30,5 @@ After the native release build, use absolute paths to your own Cocos installatio
 ```
 
 The host preloads System32 XInput to avoid the game-directory Geode proxy. It temporarily wraps GLEW pointers only in its own process and restores them after the checks; it does not launch GeometryDash.exe or modify the installation. Without cocos arguments the normal native test never loads game libraries. CI reports only the tests it can actually run.
+
+The newer [complete-medium-buffer comparison](complete-atlas-uploads.md) uses warmed 1000-iteration trials, a moving first quad, previous-policy comparisons and no-change controls. Its results are a separate measurement series; the earlier table above records the original large-range series.

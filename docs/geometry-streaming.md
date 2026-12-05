@@ -2,11 +2,11 @@
 
 Seraphium's Rust GL backend now has a game-atlas vertex-upload path. Enable **geometry streaming** in F10 or Geode settings. It is experimental and off by default until in-game compatibility and frame results are qualified. Master-off, safe mode, startup restrictions and unsupported versions disable it at frame boundaries.
 
-The installed GD 2.2091 Cocos atlas renderer uses glBufferSubData to update the same vertex buffer before indexed sprite draws. Seraphium keeps that draw implementation and its hook chain: textures, shaders, attributes, indices, ordering, blend state, dirty-flag handling and draw counters remain Cocos's responsibility. The new path changes the upload operation for ranges from 256 KiB through 64 MiB. Smaller updates retain the original function.
+The installed GD 2.2091 Cocos atlas renderer uses glBufferSubData to update the same vertex buffer before indexed sprite draws. Seraphium keeps that draw implementation and its hook chain: textures, shaders, attributes, indices, ordering, blend state, dirty-flag handling and draw counters remain Cocos's responsibility. The range path handles uploads from 256 KiB through 64 MiB. A separate complete-buffer path handles payloads from 192000 bytes through 262143 bytes, only when they cover the entire CPU atlas and actual GPU allocation at offset zero. Smaller or partial medium uploads retain the original function.
 
 The native adapter wraps the shared Cocos GLEW upload slot using a Geode-owned patch. A thread-local RAII atlas scope narrows interception to CCTextureAtlas::drawNumberOfQuads. The wrapper validates source identity, atlas bounds, actual bound buffer, storage size and unmapped state. Non-atlas calls, unsupported ranges, foreign upload hooks/slot wrappers and other contexts/threads retain the original path. No game object address crosses into Rust; borrowed vertex bytes are not retained.
 
-Rust maps exactly the upload range with WRITE and INVALIDATE_RANGE, copies the bytes and unmaps before the original draw continues. It never uses UNSYNCHRONIZED or invalidates the entire buffer, so previous GPU reads remain the driver's responsibility and untouched buffer ranges remain valid. There is no vertex/index reordering, frame dropping or physics work.
+Rust maps large ranges with WRITE and INVALIDATE_RANGE. Complete medium buffers use WRITE and INVALIDATE_BUFFER after proving there is no untouched prefix or tail. Both copy all requested bytes and unmap before the original draw continues. Neither uses UNSYNCHRONIZED; previous GPU reads remain the driver's responsibility. There is no vertex/index reordering, frame dropping or physics work.
 
 Initialization fixes an owner thread/context and validates entry points. A context/thread change, registered upload-hook conflict or mapping failure disables the backend until restart. A failed unmap means the driver has invalidated buffer contents: the adapter attempts to rebuild the CPU-authoritative atlas buffer and delegates the pending upload, without replaying a scene. This is best-effort recovery from a driver failure, not a guarantee of recovering a lost GL context. Existing GL errors are not consumed.
 
@@ -34,3 +34,7 @@ These are synthetic buffer-update/draw results, not Geometry Dash FPS gains. Ful
 ## Installed-library integration
 
 The same production C++ adapter now passes [installed-Cocos atlas tests](installed-cocos-atlas.md): original indexed quad draws, nonzero offsets, capacity growth, precise pixel/VBO comparison, exact draw counts, guarded forwarding and map/loss recovery. Three paired timing runs reduce isolated native atlas draw/update cost by 40-49% on the local RTX 3060 Ti. This is stronger evidence than the synthetic point test, but still does not qualify Geode hook dispatch, a full game scene or game FPS. No proprietary library is committed; this mode requires the user's own installation.
+
+## Complete medium buffers
+
+The [complete-buffer optimization](complete-atlas-uploads.md) uses the same geometry setting. It covers about 2000-2730 fully allocated sprite quads. Larger updates keep the previous range strategy, which was already faster than the original upload in the earlier tests. The new benchmark compares all three methods with warm-up and no-change controls; it does not add their percentage gains together.

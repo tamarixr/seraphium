@@ -36,3 +36,5 @@ Native comparison against the locally installed licensed Cocos library passes fo
 The [geometry streaming backend](geometry-streaming.md) is integrated at the actual atlas upload boundary. The native GPU benchmark measures synthetic buffer reuse under draw load, not a licensed-game frame. The control is off by default while full runtime compatibility and FPS qualification remain outstanding.
 
 Installed-library atlas validation now passes via the shared production adapter, including resize, partial draws, exact pixel/VBO/draw-count preservation and forced fallback/recovery cases. [Native Cocos measurements](installed-cocos-atlas.md) are separate from synthetic results and remain isolated from full-game frame performance.
+
+The geometry setting now selects a measured complete-medium-buffer method as well as the earlier large-range method. The former requires proof of a whole allocation overwrite; smaller or partial medium uploads retain the original function. The three-way benchmark includes the previous backend and no-change controls rather than treating every new method as a gain. [Details](complete-atlas-uploads.md).

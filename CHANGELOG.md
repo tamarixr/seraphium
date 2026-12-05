@@ -12,6 +12,11 @@
 
 ### Added
 
+- added a separate upload path for complete medium-sized sprite buffers
+- kept smaller batches and partial medium updates on the original path after comparing them
+- kept the existing rust range path for larger uploads where the new method didnt help
+- added warm-up, previous-version comparisons and no-change controls to the cocos benchmark
+- checked buffer size, usage, pixels and untouched data for both upload paths
 - checked the geometry backend against the installed game's actual cocos atlas renderer
 - matched pixels, vertex buffers and draw counts through offset draws and atlas resizing
 - tested the same upload guards and recovery code that the mod uses, including ci without a gpu

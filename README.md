@@ -20,7 +20,9 @@ Safe mode closes the custom menu and disables optimizations and recording. Turn 
 
 ## Geometry streaming
 
-Enable **geometry streaming** in F10 to route large game atlas vertex uploads through Rust's mapped-range backend. Small and unsupported uploads retain Cocos's original path. The current native GPU benchmark reduces synthetic upload-plus-draw time by 25-49% on RTX 3060 Ti, with matching pixels and preserved surrounding buffer data. The installed-Cocos indexed-quad test also shows 40-49% lower isolated draw/update cost, with matching pixels and VBO bytes. These are not game FPS results.
+Enable **geometry streaming** in F10 to route large game atlas vertex uploads through Rust's mapped-range backend. Complete medium buffers also have a dedicated upload path; smaller or partial medium uploads retain Cocos's original path. The current native GPU benchmark reduces synthetic upload-plus-draw time by 25-49% on RTX 3060 Ti, with matching pixels and preserved surrounding buffer data. The installed-Cocos indexed-quad test also shows 40-49% lower isolated draw/update cost, with matching pixels and VBO bytes. These are not game FPS results.
+
+The [complete medium-buffer path](docs/complete-atlas-uploads.md) targets fully allocated batches of roughly 2000-2730 sprites and uses its own validated whole-storage hint. Larger uploads keep the previous range method. These paths share the geometry-streaming setting.
 
 The feature is off by default pending full in-game and mod qualification. The existing game's shaders, textures, indices and draw order stay intact. See [implementation, benchmark and limits](docs/geometry-streaming.md).
 

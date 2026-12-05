@@ -393,4 +393,4 @@ void main() {
 pub use renderer::Renderer;
 
 mod streaming;
-pub use streaming::{Map as StreamMap, Unmap as StreamUnmap, stream_upload};
+pub use streaming::{Map as StreamMap, Unmap as StreamUnmap, stream_replace, stream_upload};

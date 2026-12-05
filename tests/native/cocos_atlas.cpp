@@ -19,6 +19,7 @@ SfMapRange mapRange;
 SfUnmap unmap;
 void* APIENTRY failMap(uint32_t,intptr_t,intptr_t,uint32_t){return nullptr;}
 uint8_t APIENTRY lostContents(uint32_t target){REQUIRE(unmap(target));return 0;}
+void* APIENTRY previousRange(uint32_t target,intptr_t offset,intptr_t bytes,uint32_t){return mapRange(target,offset,bytes,6);}
 GLuint atlasBuffer=0;
 unsigned handled=0;
 unsigned forwarded=0;
@@ -127,5 +128,72 @@ void cocosAtlas(const char* dllPath,const char* logoPath) {
         for(auto& row:timings)std::sort(row.begin(),row.end());
         std::printf("Installed Cocos %u quads start %u: original %.2f us Rust adapter %.2f us ratio %.3f\n",3000-start,start,timings[0][4],timings[1][4],timings[1][4]/timings[0][4]);
     }
+    for(unsigned count:{512u,1024u,2000u,2048u,2560u,4096u,8192u}) {
+        REQUIRE(resize(atlas,count));
+        view={static_cast<const uint8_t*>(quads(atlas)),uint64_t(count)*sizeof(Quad),atlasBuffer};
+        for(unsigned i=0;i<count;++i) {
+            const float dx=1.8f/32,dy=1.8f/((count+31)/32);
+            float x=-.9f+(i%32)*dx,y=-.9f+(i/32)*dy;
+            Quad q{{x,y+dy,0,{255,255,255,255},0,1},{x,y,0,{255,255,255,255},0,0},
+                {x+dx,y+dy,0,{255,255,255,255},1,1},{x+dx,y,0,{255,255,255,255},1,0}};
+            if(!i)first=q;update(atlas,&q,i);
+        }
+        originalBytes.resize(view.capacity_bytes);rustBytes.resize(view.capacity_bytes);
+        update(atlas,&first,0);glClear(GL_COLOR_BUFFER_BIT);draw(atlas,count,0);
+        glReadPixels(0,0,128,128,GL_RGBA,GL_UNSIGNED_BYTE,originalPixels.data());
+        bind(0x8892,atlasBuffer);read(0x8892,0,originalBytes.size(),originalBytes.data());bind(0x8892,0);
+        const auto previousHandled=handled,previousForwarded=forwarded;
+        *subSlot=&stream;update(atlas,&first,0);glClear(GL_COLOR_BUFFER_BIT);draw(atlas,count,0);*subSlot=originalSub;
+        glReadPixels(0,0,128,128,GL_RGBA,GL_UNSIGNED_BYTE,rustPixels.data());
+        bind(0x8892,atlasBuffer);read(0x8892,0,rustBytes.size(),rustBytes.data());
+        int32_t usage=0,storage=0;api.get_buffer(0x8892,0x8765,&usage);api.get_buffer(0x8892,0x8764,&storage);bind(0x8892,0);
+        REQUIRE(originalPixels==rustPixels && originalBytes==rustBytes);
+        size_t visible=0;for(size_t pixel=0;pixel<rustPixels.size();pixel+=4)if(rustPixels[pixel]>200)++visible;
+        REQUIRE(visible>5000);
+        REQUIRE(usage==0x88E8 && uint64_t(storage)==view.capacity_bytes);
+        const bool optimized=view.capacity_bytes>=192000;
+        REQUIRE(handled==previousHandled+(optimized?1:0));REQUIRE(forwarded==previousForwarded+(optimized?0:1));
+        std::vector<double> timings[3];
+        for(unsigned trial=0;trial<9;++trial)for(unsigned order=0;order<3;++order){
+            unsigned mode=(trial+order)%3;
+            const bool previousOptimized=mode==1 && view.capacity_bytes>=262144;
+            *subSlot=(mode==2 || previousOptimized)?&stream:originalSub;
+            api.map=previousOptimized?&previousRange:mapRange;
+            for(unsigned warm=0;warm<128;++warm){update(atlas,&first,0);draw(atlas,count,0);}
+            const auto uploadedBefore=handled,forwardedBefore=forwarded;
+            glFinish();const auto begin=std::chrono::steady_clock::now();
+            for(unsigned frame=0;frame<1000;++frame){
+                Quad moving=first;moving.tl.x+=(frame&1)?.001f:-.001f;
+                update(atlas,&moving,0);draw(atlas,count,0);
+            }
+            glFinish();
+            timings[mode].push_back(std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-begin).count()/1000);
+            const auto expectedUploads=previousOptimized || (mode==2 && optimized)?1000u:0u;
+            REQUIRE(handled==uploadedBefore+expectedUploads);
+            REQUIRE(forwarded==forwardedBefore+(mode==2 && !optimized?1000:0));
+            REQUIRE(glGetError()==GL_NO_ERROR);
+        }
+        *subSlot=originalSub;api.map=mapRange;
+        unsigned wins=0;std::vector<double> paired;
+        for(size_t trial=0;trial<timings[0].size();++trial){
+            std::printf("COMPLETE_TRIAL,%u,%zu,%.4f,%.4f,%.4f,%s\n",count,trial,timings[0][trial],timings[1][trial],timings[2][trial],optimized?(view.capacity_bytes<262144?"replace":"range"):"forward");
+            paired.push_back(timings[2][trial]/timings[1][trial]);
+            if(timings[2][trial]<timings[1][trial])++wins;
+        }
+        std::sort(paired.begin(),paired.end());for(auto& row:timings)std::sort(row.begin(),row.end());
+        std::printf("Complete Cocos %u quads %s: original %.2f us previous %.2f us new %.2f us paired-new/previous %.3f wins %u/9\n",count,optimized?(view.capacity_bytes<262144?"Rust replace":"Rust range"):"forwarded",timings[0][4],timings[1][4],timings[2][4],paired[4],wins);
+    }
+    for(unsigned start:{0u,100u}) {
+        update(atlas,&first,0);glClear(GL_COLOR_BUFFER_BIT);draw(atlas,1024,start);
+        glReadPixels(0,0,128,128,GL_RGBA,GL_UNSIGNED_BYTE,originalPixels.data());
+        bind(0x8892,atlasBuffer);read(0x8892,0,originalBytes.size(),originalBytes.data());bind(0x8892,0);
+        const auto before=forwarded,uploaded=handled;
+        *subSlot=&stream;update(atlas,&first,0);glClear(GL_COLOR_BUFFER_BIT);draw(atlas,1024,start);*subSlot=originalSub;
+        glReadPixels(0,0,128,128,GL_RGBA,GL_UNSIGNED_BYTE,rustPixels.data());
+        bind(0x8892,atlasBuffer);read(0x8892,0,rustBytes.size(),rustBytes.data());bind(0x8892,0);
+        REQUIRE(originalPixels==rustPixels && originalBytes==rustBytes);REQUIRE(handled==uploaded && forwarded==before+1);
+    }
+    REQUIRE(glGetError()==GL_NO_ERROR);
+    std::puts("Complete small Cocos buffers passed: pixels, full VBO bytes, storage size/usage; partial prefix/offset calls preserved");
     // The host exits after its GL context is destroyed. No game files are changed.
 }

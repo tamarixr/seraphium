@@ -94,6 +94,18 @@ int main(int argc, char** argv) {
     CHECK(sf_stream_upload(reinterpret_cast<const uint8_t*>(grid.data()),0,gridBytes,failMap,unmap)==0);
     CHECK(sf_stream_upload(reinterpret_cast<const uint8_t*>(grid.data()),0,gridBytes,map,reportLostContents)==2);
     get(0x8892,0x88BC,&integer); CHECK(integer==0);
+    std::vector<uint8_t> complete(196608),completeRead(complete.size());
+    for(size_t i=0;i<complete.size();++i)complete[i]=static_cast<uint8_t>(i*37);
+    data(0x8892,complete.size(),nullptr,0x88E4);
+    glEnable(0xffff);
+    CHECK(sf_stream_replace(complete.data(),complete.size(),map,unmap)==1);
+    CHECK(glGetError()==GL_INVALID_ENUM);
+    read(0x8892,0,completeRead.size(),completeRead.data());CHECK(completeRead==complete);
+    get(0x8892,0x8764,&integer);CHECK(integer==int(complete.size()));
+    get(0x8892,0x8765,&integer);CHECK(integer==0x88E4);
+    get(0x8892,0x88BC,&integer);CHECK(integer==0);
+    glGetIntegerv(0x8894,&integer);CHECK(GLuint(integer)==buffer);
+    CHECK(glGetError()==GL_NO_ERROR);
     std::puts("Rust atlas backend passed: partial-byte preservation, pixels, bindings, mapping and existing GL errors");
     if(argc==4 && std::strcmp(argv[1],"cocos")==0) {
         cocosAtlas(argv[2],argv[3]);

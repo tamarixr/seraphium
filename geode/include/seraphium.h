@@ -58,6 +58,7 @@ uint8_t sf_ascii_check(const uint8_t* input, uint32_t length);
 typedef void* (SF_GL_CALL *SfMapRange)(uint32_t, intptr_t, intptr_t, uint32_t);
 typedef uint8_t (SF_GL_CALL *SfUnmap)(uint32_t);
 uint8_t sf_stream_upload(const uint8_t* input, uint64_t offset, uint64_t bytes, SfMapRange map, SfUnmap unmap);
+uint8_t sf_stream_replace(const uint8_t* input, uint64_t bytes, SfMapRange map, SfUnmap unmap);
 #undef SF_GL_CALL
 
 #ifdef __cplusplus

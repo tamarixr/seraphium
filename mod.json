@@ -24,7 +24,7 @@
     },
     "geometry-streaming": {
       "name": "Geometry streaming",
-      "description": "Use the Rust mapped-range backend for large Cocos atlas vertex uploads. Small uploads keep the original path. Experimental; GPU and mod combinations still need testing.",
+      "description": "Use Rust upload paths for large ranges and complete smaller atlas buffers. Tiny or partial small uploads keep the original path. Experimental; GPU and mod combinations still need testing.",
       "type": "bool",
       "default": false
     },
