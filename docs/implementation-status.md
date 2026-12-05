@@ -1,9 +1,10 @@
 # Implementation status
 
-Text performance update, 2026-12-05. Continues the existing PR #1 and approved research. PR #2 stays separate and unmerged.
+Geometry streaming update, 2026-12-05. Continues the existing PR #1 and approved research. PR #2 stays separate and unmerged.
 
 ## Working implementation
 
+- Opt-in large game-atlas uploads through the Rust GL mapped-range backend, with Geode-owned slot integration and original indexed draw/hook chain. GPU byte/pixel/state parity and paired synthetic timings pass; whole-game qualification remains open.
 - First game text fast path: bounded ASCII checks, SSE2 UTF-16 preparation, shared-runtime allocation, original Unicode fallback, exact-address hook conflict checks and a saved independent-menu toggle.
 - Version-gated Geode/Rust integration, bounded frame recorder, nonblocking sampling, exact statistics, dropped counts, live settings and startup safety.
 - Bounded private command queue, adjacent batching, context generations, backend preflight, explicit vertex layouts, rounded surfaces and text quads.
@@ -30,4 +31,6 @@ Before replacing any game submission, establish its owner thread, callbacks, res
 
 See [renderer/menu contract](renderer-menu.md), [validation](testing.md), [roadmap](roadmap.md) and the approved [prioritized backlog](https://github.com/tamarixr/seraphium/blob/docs/research-roadmap/docs/research/backlog.md).
 
-Native comparison against the locally installed licensed Cocos library passes for ASCII lengths 0..4096, Unicode, invalid input, null and oversize. The [text benchmark](benchmarks/ascii-text.md) measures conversion time only. Local validation now comprises 31 Rust tests and 7 native tests, including all three GPU cases. In-game hook dispatch, label timing and frame gains remain unmeasured.
+Native comparison against the locally installed licensed Cocos library passes for ASCII lengths 0..4096, Unicode, invalid input, null and oversize. The [text benchmark](benchmarks/ascii-text.md) measures conversion time only. Local validation now comprises 32 Rust tests and 8 native tests, including all three GPU cases. In-game hook dispatch, label timing and frame gains remain unmeasured.
+
+The [geometry streaming backend](geometry-streaming.md) is integrated at the actual atlas upload boundary. The native GPU benchmark measures synthetic buffer reuse under draw load, not a licensed-game frame. The control is off by default while full runtime compatibility and FPS qualification remain outstanding.

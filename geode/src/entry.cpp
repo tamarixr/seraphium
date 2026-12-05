@@ -8,6 +8,7 @@
 #include "seraphium.h"
 #include "frame_clock.h"
 #include "performance.h"
+#include "atlas_stream.h"
 
 using namespace geode::prelude;
 using Clock = std::chrono::steady_clock;
@@ -25,17 +26,22 @@ static void applySettings() noexcept {
             && mod->getSettingValue<bool>("enabled")
             && !mod->getSettingValue<bool>("safe-mode")
             && mod->getSettingValue<bool>("ascii-text"));
+        seraphium::configureAtlasStreaming(supported && !startupSafeMode
+            && mod->getSettingValue<bool>("enabled") && !mod->getSettingValue<bool>("safe-mode")
+            && mod->getSettingValue<bool>("geometry-streaming"));
         sf_initialize(supported,
             mod->getSettingValue<bool>("enabled"),
             startupSafeMode || mod->getSettingValue<bool>("safe-mode"),
             mod->getSettingValue<bool>("frame-recording"));
         sf_menu_configure(supported, startupSafeMode,
             mod->getSettingValue<bool>("enabled"), mod->getSettingValue<bool>("safe-mode"),
-            mod->getSettingValue<bool>("frame-recording"), mod->getSettingValue<bool>("ascii-text"));
+            mod->getSettingValue<bool>("frame-recording"), mod->getSettingValue<bool>("ascii-text"),
+            mod->getSettingValue<bool>("geometry-streaming"));
     } catch (...) {
         seraphium::configurePerformance(false);
+        seraphium::configureAtlasStreaming(false);
         sf_disable();
-        sf_menu_configure(0, 1, 0, 1, 0, 0);
+        sf_menu_configure(0, 1, 0, 1, 0, 0, 0);
     }
 }
 
@@ -50,7 +56,7 @@ $on_mod(Loaded) {
     startupSafeMode = (safeEnv && std::string_view(safeEnv) == "1")
         || (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
     applySettings();
-    for (auto key : {"enabled", "safe-mode", "frame-recording", "ascii-text"}) {
+    for (auto key : {"enabled", "safe-mode", "frame-recording", "ascii-text", "geometry-streaming"}) {
         listenForSettingChanges<bool>(key, [](bool) {
             settingsPending.store(true, std::memory_order_release);
         });

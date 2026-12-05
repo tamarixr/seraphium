@@ -40,7 +40,7 @@ typedef struct SfMenuFrame {
     uint32_t batches;
 } SfMenuFrame;
 typedef struct SfMenuError { uint8_t bytes[256]; } SfMenuError;
-void sf_menu_configure(uint8_t supported, uint8_t forced_safe, uint8_t enabled, uint8_t safe_mode, uint8_t record, uint8_t ascii_text);
+void sf_menu_configure(uint8_t supported, uint8_t forced_safe, uint8_t enabled, uint8_t safe_mode, uint8_t record, uint8_t ascii_text, uint8_t geometry_streaming);
 uint8_t sf_menu_is_open(void);
 uint8_t sf_menu_toggle(void);
 uint8_t sf_menu_event(uint32_t kind, float x, float y);
@@ -50,6 +50,15 @@ void sf_menu_release(void);
 
 uint8_t sf_ascii_widen(const uint8_t* input, uint32_t length, uint16_t* output, uint32_t capacity);
 uint8_t sf_ascii_check(const uint8_t* input, uint32_t length);
+#ifdef _WIN32
+#define SF_GL_CALL __stdcall
+#else
+#define SF_GL_CALL
+#endif
+typedef void* (SF_GL_CALL *SfMapRange)(uint32_t, intptr_t, intptr_t, uint32_t);
+typedef uint8_t (SF_GL_CALL *SfUnmap)(uint32_t);
+uint8_t sf_stream_upload(const uint8_t* input, uint64_t offset, uint64_t bytes, SfMapRange map, SfUnmap unmap);
+#undef SF_GL_CALL
 
 #ifdef __cplusplus
 }

@@ -12,6 +12,11 @@
 
 ### Added
 
+- added a rust geometry upload backend for large game sprite batches
+- kept small uploads on the original path and preserved partial-buffer contents
+- added a working geometry streaming switch to f10, off by default while game testing is still pending
+- checked matching pixels, buffer bytes and gl state on the gpu
+- added paired gpu upload/draw benchmarks with the raw results
 - added the first game text optimization: rust simd for ascii conversion
 - removed the temporary text copy from that path and kept unicode on the original converter
 - added its own switch to the f10 menu, plus safe-mode and mod-hook fallback
@@ -29,7 +34,7 @@
 - started the separate rust menu library with scaling, focus and mouse controls
 - added native c/rust tests and more checks before the windows build
 
-the first text optimization is connected now. conversion is measurably faster in the native test; game fps and full mod compatibility still need testing. replacing the level renderer is still ahead.
+the rust backend can now handle game atlas uploads too. the gpu test is faster on the tested 3060 ti; game fps and full mod compatibility still need testing. the full level draw pipeline is still ahead.
 
 ## [0.1.0-alpha.1]
 

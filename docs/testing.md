@@ -28,6 +28,7 @@ Stop on a failed command. Tests remain active in Release:
 | Test | Coverage |
 | --- | --- |
 | seraphium_ffi | Real C/Rust linking, layouts, recording/safety/session calls, menu settings and startup restrictions |
+| seraphium_atlas_stream | Actual Rust geometry upload backend, partial-byte preservation, real rendered pixels, GL bindings/mapping and existing-error preservation |
 | seraphium_ascii_text | Real native/Rust text adapter, FFI bounds and fallback; optional installed-Cocos parity and timing |
 | seraphium_frame_clock | Actual native interval/RAII helpers and nested/exception paths |
 | seraphium_input_ownership | Captured versus forwarded key releases and multiple touch IDs |
@@ -44,3 +45,7 @@ Native tests do not compile Geode or simulate its hook ordering. The package wor
 ## Installed Cocos text comparison
 
 Run the native ASCII executable with the absolute path to a licensed installed libcocos2d.dll. Without an argument it performs portable adapter checks only; CI has no game binary and does not claim Cocos parity. The executable preloads system XInput to avoid loading the game's Geode proxy into the benchmark host. It checks all ASCII lengths 0..4096, Unicode, invalid UTF-8, null and oversized text, then alternates nine baseline/adapter timing pairs per length. See [reproduction and recorded results](benchmarks/ascii-text.md). No game binary is copied or committed.
+
+## Geometry streaming
+
+The atlas native GPU test compares the actual Rust backend against GL sub-data uploads. It reads back the whole buffer after an unaligned update, compares rasterized point-grid pixels, checks binding/mapped state and leaves a pending GL error untouched. No-argument execution runs correctness checks; the benchmark argument adds nine paired alternating upload-plus-draw trials including completion. All four native GPU cases explicitly skip without an adequate driver. [Recorded data and scope](geometry-streaming.md) separate synthetic results from untested game dispatch, levels and mod combinations.

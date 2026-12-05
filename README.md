@@ -2,7 +2,7 @@
 
 A Rust-based rendering and performance mod for Geometry Dash.
 
-**Status:** experimental alpha. Includes a custom Rust OpenGL renderer, an independent settings menu and a measured Rust fast path for Cocos ASCII text conversion. The renderer currently draws Seraphium's own interface; replacing GD's level geometry remains a later, measured migration. No game FPS gains are claimed.
+**Status:** experimental alpha. Includes a custom Rust OpenGL renderer, an independent settings menu and a measured Rust fast path for Cocos ASCII text conversion. The Rust backend draws its own interface and optionally streams large game sprite-atlas uploads. Replacing the complete level draw pipeline remains a later, measured migration. No game FPS gains are claimed.
 
 Windows x64, Geometry Dash 2.2091, Geode 6.1.0. The custom menu requires desktop OpenGL 3.3 or newer.
 
@@ -10,13 +10,19 @@ Windows x64, Geometry Dash 2.2091, Geode 6.1.0. The custom menu requires desktop
 
 Press **F10** from a game menu, the editor, or a paused level. F10 and Escape close it. Use the mouse, Tab / Shift+Tab or arrows to navigate, and Enter / Space to change a setting. The menu does not open during active gameplay or while a mouse button is held.
 
-The independent Rust UI has rounded panels, antialiased system-font text, working master/safe-mode/recording/ASCII-text controls and measured frame readings. Unavailable readings are labeled. Preferences use Geode's existing persistence adapter; the menu itself uses no Geode UI widgets.
+The independent Rust UI has rounded panels, antialiased system-font text, working master/safe-mode/recording/ASCII-text/geometry controls and measured frame readings. Unavailable readings are labeled. Preferences use Geode's existing persistence adapter; the menu itself uses no Geode UI widgets.
 
 ![Custom menu rendered by the native OpenGL test](docs/screenshots/menu.png)
 
 Native renderer capture; frame recording is off in this example. This is not a game compatibility screenshot.
 
 Safe mode closes the custom menu and disables optimizations and recording. Turn safe mode off through Geode's settings to open the menu again. A disabled master switch leaves the settings menu accessible for re-enabling Seraphium. A renderer failure closes the menu until restart and logs its reason; Geode settings remain available.
+
+## Geometry streaming
+
+Enable **geometry streaming** in F10 to route large game atlas vertex uploads through Rust's mapped-range backend. Small and unsupported uploads retain Cocos's original path. The current native GPU benchmark reduces synthetic upload-plus-draw time by 25-49% on RTX 3060 Ti, with matching pixels and preserved surrounding buffer data. This is not a game FPS result.
+
+The feature is off by default pending full in-game and mod qualification. The existing game's shaders, textures, indices and draw order stay intact. See [implementation, benchmark and limits](docs/geometry-streaming.md).
 
 ## Text performance
 

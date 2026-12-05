@@ -1,6 +1,8 @@
 #[cfg(windows)]
 mod menu;
 mod performance;
+#[cfg(windows)]
+mod streaming;
 mod timing;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};

@@ -70,6 +70,7 @@ impl Host {
                 Control::SafeMode => 2,
                 Control::Recording => 4,
                 Control::AsciiText => 8,
+                Control::GeometryStreaming => 16,
             };
         }
         OPEN.store(self.menu.is_open(), Ordering::Release);
@@ -142,7 +143,8 @@ impl Host {
             preferences: u32::from(self.preferences.enabled)
                 | (u32::from(self.preferences.safe_mode) << 1)
                 | (u32::from(self.preferences.recording) << 2)
-                | (u32::from(self.preferences.ascii_text) << 3),
+                | (u32::from(self.preferences.ascii_text) << 3)
+                | (u32::from(self.preferences.geometry_streaming) << 4),
             changed: self.changed,
             batches,
         }
@@ -168,6 +170,7 @@ pub extern "C" fn sf_menu_configure(
     safe: u8,
     record: u8,
     ascii_text: u8,
+    geometry_streaming: u8,
 ) {
     ALLOWED.store(
         supported == 1 && forced_safe == 0 && safe == 0,
@@ -193,6 +196,7 @@ pub extern "C" fn sf_menu_configure(
             safe_mode: safe != 0,
             recording: record == 1,
             ascii_text: ascii_text == 1,
+            geometry_streaming: geometry_streaming == 1,
         };
         host.last_metrics = None;
         if !host.allowed {

@@ -8,14 +8,16 @@ pub enum Control {
     SafeMode,
     Recording,
     AsciiText,
+    GeometryStreaming,
 }
 
 impl Control {
-    const ALL: [Self; 4] = [
+    const ALL: [Self; 5] = [
         Self::Enabled,
         Self::SafeMode,
         Self::Recording,
         Self::AsciiText,
+        Self::GeometryStreaming,
     ];
     pub fn label(self) -> &'static str {
         match self {
@@ -23,6 +25,7 @@ impl Control {
             Self::SafeMode => "safe mode",
             Self::Recording => "record frame timings",
             Self::AsciiText => "faster ASCII text",
+            Self::GeometryStreaming => "geometry streaming",
         }
     }
 }
@@ -33,6 +36,7 @@ pub struct Preferences {
     pub safe_mode: bool,
     pub recording: bool,
     pub ascii_text: bool,
+    pub geometry_streaming: bool,
 }
 
 impl Default for Preferences {
@@ -42,6 +46,7 @@ impl Default for Preferences {
             safe_mode: false,
             recording: false,
             ascii_text: true,
+            geometry_streaming: false,
         }
     }
 }
@@ -53,6 +58,7 @@ impl Preferences {
             Control::SafeMode => self.safe_mode,
             Control::Recording => self.recording,
             Control::AsciiText => self.ascii_text,
+            Control::GeometryStreaming => self.geometry_streaming,
         }
     }
 
@@ -62,6 +68,7 @@ impl Preferences {
             Control::SafeMode => self.safe_mode = !self.safe_mode,
             Control::Recording => self.recording = !self.recording,
             Control::AsciiText => self.ascii_text = !self.ascii_text,
+            Control::GeometryStreaming => self.geometry_streaming = !self.geometry_streaming,
         }
     }
 }
@@ -86,7 +93,7 @@ pub struct Response {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Layout {
     pub panel: Rect,
-    pub rows: [Rect; 4],
+    pub rows: [Rect; 5],
     pub scale: f32,
 }
 
@@ -99,12 +106,12 @@ impl Layout {
         {
             return None;
         }
-        let scale = scale.min(width / 760.0).min(height / 642.0);
+        let scale = scale.min(width / 760.0).min(height / 724.0);
         let panel = Rect {
             x: (width - 720.0 * scale) / 2.0,
-            y: (height - 602.0 * scale) / 2.0,
+            y: (height - 684.0 * scale) / 2.0,
             width: 720.0 * scale,
-            height: 602.0 * scale,
+            height: 684.0 * scale,
         };
         if !panel.valid() || scale <= 0.0 {
             return None;
@@ -202,7 +209,7 @@ impl Menu {
             return Ok(());
         }
         let mut quads =
-            [Quad::solid(layout.panel, [21, 21, 21, 255]).ok_or(QueueError::InvalidGeometry)?; 9];
+            [Quad::solid(layout.panel, [21, 21, 21, 255]).ok_or(QueueError::InvalidGeometry)?; 11];
         for (index, row) in layout.rows.iter().enumerate() {
             let shade = if index == self.focus { 62 } else { 42 };
             quads[1 + index * 2] =
@@ -260,9 +267,9 @@ impl Menu {
             0.0,
             [0, 0, 0, 105],
         )?;
-        fill(rect(-7.0, 5.0, 734.0, 612.0), 27.0, [0, 0, 0, 70])?;
+        fill(rect(-7.0, 5.0, 734.0, 694.0), 27.0, [0, 0, 0, 70])?;
         fill(p, 22.0, [63, 63, 63, 255])?;
-        fill(rect(1.0, 1.0, 718.0, 600.0), 21.0, [21, 21, 21, 255])?;
+        fill(rect(1.0, 1.0, 718.0, 682.0), 21.0, [21, 21, 21, 255])?;
         fill(rect(32.0, 105.0, 656.0, 65.0), 12.0, [30, 30, 30, 255])?;
         fill(rect(658.0, 24.0, 32.0, 32.0), 9.0, [42, 42, 42, 255])?;
         for (i, row) in layout.rows.iter().enumerate() {
@@ -345,6 +352,7 @@ impl Menu {
             "Turn off optimizations and frame recording.",
             "Keep frame timings locally. Nothing gets uploaded.",
             "Speed up Cocos text conversion. Unicode stays original.",
+            "Stream large sprite batches through the Rust backend.",
         ]
         .into_iter()
         .enumerate()
@@ -364,10 +372,10 @@ impl Menu {
                 [150, 150, 150, 255],
             )?;
         }
-        text(34.0, 545.0, 12.0, info[3], [155, 155, 155, 255])?;
+        text(34.0, 627.0, 12.0, info[3], [155, 155, 155, 255])?;
         text(
             34.0,
-            571.0,
+            653.0,
             10.0,
             "F10 / ESC CLOSE     TAB / ARROWS NAVIGATE     ENTER / SPACE CHANGE",
             [112, 112, 112, 255],
@@ -397,12 +405,12 @@ mod tests {
         let l = Layout::new(1920.0, 1080.0, 1.0).unwrap();
         m.input(Input::ToggleMenu, &l, &mut p);
         m.input(Input::Previous, &l, &mut p);
-        assert_eq!(m.focused(), Control::AsciiText);
+        assert_eq!(m.focused(), Control::GeometryStreaming);
         assert_eq!(
             m.input(Input::Activate, &l, &mut p).changed,
-            Some(Control::AsciiText)
+            Some(Control::GeometryStreaming)
         );
-        assert!(!p.ascii_text);
+        assert!(p.geometry_streaming);
         m.input(Input::Next, &l, &mut p);
         assert_eq!(m.focused(), Control::Enabled);
         m.input(Input::Close, &l, &mut p);
@@ -473,7 +481,7 @@ mod tests {
             scissor: [0, 0, 1920, 1080],
             stencil: 0,
         };
-        let mut q = CommandQueue::new(9).unwrap();
+        let mut q = CommandQueue::new(11).unwrap();
         q.begin(1);
         let l = Layout::new(1920.0, 1080.0, 1.0).unwrap();
         let mut m = Menu::default();
@@ -482,10 +490,10 @@ mod tests {
         assert!(q.quads().is_empty());
         m.input(Input::ToggleMenu, &l, &mut p);
         m.paint(&l, p, &mut q, key).unwrap();
-        assert_eq!(q.quads().len(), 9);
+        assert_eq!(q.quads().len(), 11);
         assert_eq!(q.batches().len(), 1);
-        assert_eq!(q.batches()[0].quads, 0..9);
-        let mut small = CommandQueue::new(8).unwrap();
+        assert_eq!(q.batches()[0].quads, 0..11);
+        let mut small = CommandQueue::new(10).unwrap();
         small.begin(1);
         assert_eq!(m.paint(&l, p, &mut small, key), Err(QueueError::Capacity));
         assert!(small.quads().is_empty());

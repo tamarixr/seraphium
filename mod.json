@@ -22,6 +22,12 @@
       "type": "bool",
       "default": false
     },
+    "geometry-streaming": {
+      "name": "Geometry streaming",
+      "description": "Use the Rust mapped-range backend for large Cocos atlas vertex uploads. Small uploads keep the original path. Experimental; GPU and mod combinations still need testing.",
+      "type": "bool",
+      "default": false
+    },
     "ascii-text": {
       "name": "Faster ASCII text",
       "description": "Use Rust SIMD for Cocos ASCII text conversion, including bitmap labels. Unicode keeps the original conversion. Disabled if another mod hooks that converter.",
