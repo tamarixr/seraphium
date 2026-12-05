@@ -1,0 +1,8 @@
+/target/
+/build/
+/build-*/
+/.vs/
+/.idea/
+*.geode
+*.pdb
+CMakeUserPresets.json

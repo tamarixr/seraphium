@@ -1,0 +1,44 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "win": "2.2091"
+  },
+  "id": "tamarixr.seraphium",
+  "name": "Seraphium",
+  "version": "v0.1.0-alpha.1",
+  "developer": "tamarixr",
+  "description": "Experimental Rust performance and frame diagnostics mod.",
+  "repository": "https://github.com/tamarixr/seraphium",
+  "settings": {
+    "enabled": {
+      "name": "Enable Seraphium",
+      "description": "Master switch. Applies at the next frame boundary.",
+      "type": "bool",
+      "default": true
+    },
+    "safe-mode": {
+      "name": "Safe mode",
+      "description": "Disable performance updates and frame recording. Applies at the next frame boundary. Startup safe mode stays on until restart.",
+      "type": "bool",
+      "default": false
+    },
+    "geometry-streaming": {
+      "name": "Geometry streaming",
+      "description": "Use Rust upload paths for large ranges and complete smaller atlas buffers. Tiny or partial small uploads keep the original path. Experimental; GPU and mod combinations still need testing.",
+      "type": "bool",
+      "default": false
+    },
+    "ascii-text": {
+      "name": "Faster ASCII text",
+      "description": "Use Rust SIMD for Cocos ASCII text conversion, including bitmap labels. Unicode keeps the original conversion. Disabled if another mod hooks that converter.",
+      "type": "bool",
+      "default": true
+    },
+    "frame-recording": {
+      "name": "Frame recording",
+      "description": "Log rolling frame timing locally. Applies at the next frame boundary.",
+      "type": "bool",
+      "default": false
+    }
+  }
+}
