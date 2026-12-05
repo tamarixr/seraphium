@@ -1,0 +1,11 @@
+run,kind,dirty,original_median_us,previous_median_us,rust_median_us,paired_ratio,wins,trials
+1,installed_cocos_4096,0,14.8994,14.7869,15.3029,1.014635,3,9
+1,installed_cocos_4096,1,127.5116,74.0677,72.1822,0.975327,7,9
+2,installed_cocos_4096,0,13.7597,13.2952,13.0667,1.037668,4,9
+2,installed_cocos_4096,1,121.5659,69.4415,70.0045,1.020702,3,9
+1,synthetic_textured_4096,0,6.8964,,5.5465,0.910574,5,9
+1,synthetic_textured_4096,1,112.1267,,56.7572,0.509492,9,9
+1,synthetic_single,1,0.6083,,0.4091,1.019239,4,9
+2,synthetic_textured_4096,0,4.8308,,5.2261,1.191460,3,9
+2,synthetic_textured_4096,1,111.9773,,57.0736,0.529909,9,9
+2,synthetic_single,1,0.4092,,0.4328,1.001947,4,9

@@ -12,6 +12,15 @@
 
 ### Added
 
+- added a rust draw path for atlas batches and individual sprites
+- reused atlas vertex layouts instead of setting them up every draw
+- kept the game's shaders, textures, buffer contents and draw order
+- dropped the per-sprite gpu upload after it turned out slower
+- skipped empty remap tables for move, alpha, toggle and spawn triggers
+- added separate f10 switches for the renderer and trigger remaps, both off by default
+- tested textured pixels, atlas resizing, cache cleanup and ordered remaps
+- tracked atlas buffers without relying on node-only geode fields
+
 - added a separate upload path for complete medium-sized sprite buffers
 - kept smaller batches and partial medium updates on the original path after comparing them
 - kept the existing rust range path for larger uploads where the new method didnt help
@@ -48,6 +57,15 @@ the rust backend can now handle game atlas uploads too. the gpu test is faster o
 ## [0.1.0-alpha.1]
 
 ### Added
+
+- added a rust draw path for atlas batches and individual sprites
+- reused atlas vertex layouts instead of setting them up every draw
+- kept the game's shaders, textures, buffer contents and draw order
+- dropped the per-sprite gpu upload after it turned out slower
+- skipped empty remap tables for move, alpha, toggle and spawn triggers
+- added separate f10 switches for the renderer and trigger remaps, both off by default
+- tested textured pixels, atlas resizing, cache cleanup and ordered remaps
+- tracked atlas buffers without relying on node-only geode fields
 
 - added the first rust core and geode bridge
 - added local frame timing with average fps and frametime percentiles

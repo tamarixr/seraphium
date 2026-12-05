@@ -275,3 +275,6 @@ mod tests {
         assert_eq!(std::mem::offset_of!(FrameStats, mean_draw_ns), 40);
     }
 }
+
+#[cfg(windows)]
+mod sprites;

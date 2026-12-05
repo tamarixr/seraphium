@@ -71,6 +71,8 @@ void presentMenu() noexcept {
         if (result.changed & 4) mod->setSettingValue("frame-recording", (result.preferences & 4) != 0);
         if (result.changed & 8) mod->setSettingValue("ascii-text", (result.preferences & 8) != 0);
         if (result.changed & 16) mod->setSettingValue("geometry-streaming", (result.preferences & 16) != 0);
+        if (result.changed & 32) mod->setSettingValue("sprite-renderer", (result.preferences & 32) != 0);
+        if (result.changed & 64) mod->setSettingValue("trigger-remaps", (result.preferences & 64) != 0);
         static bool reported = false;
         if ((result.flags & 2) && !reported) {
             const auto error = sf_menu_error();

@@ -56,3 +56,13 @@ The optional [installed-Cocos atlas mode](installed-cocos-atlas.md) calls the re
 ## Complete medium-buffer path
 
 The CPU adapter test covers range versus whole-storage flags, actual-storage mismatches, offset/prefix rejection and loss recovery. The GPU test replaces a complete buffer and checks all bytes, unchanged size/static usage/binding, unmapped state and preservation of an existing GL error. Installed-Cocos mode also checks the dynamic atlas usage, pixel and byte parity of complete medium buffers and rejection of partial small draws. Its three-way timing rotates vanilla, previous-policy and new-policy order, warms each method and records individual paired trials. See [policy and reproducibility](complete-atlas-uploads.md).
+
+## Game submission and remaps
+
+The new game-sprite native GPU test is registered in CTest, with explicit return-77 skips on hosts without the required desktop compatibility context. It checks textured color/alpha, partial/clean data, blend/scissor/depth, cache eviction/lifetimes, descriptor rejection, single-sprite output and existing GL error preservation. The installed-Cocos command also compares full Rust atlas submission for three capacities and offset/resize cases. It includes a three-way warmed original/previous/new draw benchmark. These tests run outside GeometryDash.exe and Geode.
+
+`seraphium_trigger_remaps` runs the production compaction helper against 10,000 seeded reference chains, bounds/sentinel cases and object eligibility, followed by warmed paired CPU trials with a no-empty control. It does not exercise the game scheduler or establish whole-level determinism. The new F10 rows are exercised by all three native menu GPU profile cases. Local suite size is 33 Rust tests and 12 native cases; the legacy isolated recorder benchmark remains ignored. Actual hosted results must separately report GPU skips.
+
+Contracts, reproduction/methodology and raw results: [sprites](rust-sprite-submission.md), [remaps](trigger-remaps.md). Do not report the experimental renderer as complete level-renderer replacement or convert microbenchmark ratios into game FPS.
+
+The production atlas identity registry also has a native CPU test for deletion before pointer/name reuse, EBO lifetime, resize invalidation, bounded eviction and monotonic IDs across clear/re-enable. No CCNode-only Geode fields are used on texture atlases.

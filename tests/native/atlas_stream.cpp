@@ -17,6 +17,7 @@ template<class T> T proc(const char* name) {
     return reinterpret_cast<T>(p);
 }
 void cocosAtlas(const char*,const char*);
+void gameSprites();
 int main(int argc, char** argv) {
     WNDCLASSW cls{}; cls.style=CS_OWNDC; cls.lpfnWndProc=DefWindowProcW;
     cls.hInstance=GetModuleHandleW(nullptr); cls.lpszClassName=L"SeraphiumAtlas";
@@ -59,6 +60,7 @@ int main(int argc, char** argv) {
     const char* fs="#version 330\nout vec4 color; void main(){color=vec4(1,0,0,1);}";
     GLuint v=shader(0x8B31),f=shader(0x8B30); source(v,1,&vs,nullptr); compile(v); source(f,1,&fs,nullptr); compile(f);
     GLuint p=program(); attach(p,v); attach(p,f); link(p); use(p);
+    if(argc>1 && std::strcmp(argv[1],"sprites")==0) { gameSprites();wglMakeCurrent(nullptr,nullptr);wglDeleteContext(context);ReleaseDC(window,dc);DestroyWindow(window);return 0; }
     GLuint buffer=0; gen(1,&buffer); bind(0x8892,buffer);
     enable(0); attr(0,4,GL_FLOAT,GL_FALSE,16,nullptr);
     glViewport(0,0,128,128);

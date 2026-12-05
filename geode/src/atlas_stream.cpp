@@ -7,6 +7,7 @@
 #include "seraphium.h"
 #include "atlas_stream.h"
 #include "atlas_upload.h"
+#include "sprite_renderer.h"
 
 using namespace geode::prelude;
 namespace {
@@ -89,12 +90,24 @@ bool prepare() {
     return true;
 }
 }
+bool seraphium::ownsAtlasUploadSlot(const void* pointer) noexcept {
+    return original && pointer==reinterpret_cast<const void*>(&upload);
+}
 void seraphium::configureAtlasStreaming(bool active) noexcept {
     requested.store(active,std::memory_order_relaxed);
     checkConflicts.store(true,std::memory_order_relaxed);
 }
 class $modify(SeraphiumAtlasStream, CCTextureAtlas) {
+    bool initWithTexture(CCTexture2D* texture,unsigned int capacity) {
+        seraphium::invalidateAtlas(this);
+        return CCTextureAtlas::initWithTexture(texture,capacity);
+    }
+    bool resizeCapacity(unsigned int capacity) {
+        seraphium::invalidateAtlas(this);
+        return CCTextureAtlas::resizeCapacity(capacity);
+    }
     void drawNumberOfQuads(unsigned int count, unsigned int start) {
+        if(seraphium::spriteRendererActive() && seraphium::drawAtlas(this,count,start)) return;
         bool active=false;
         try { active=prepare(); } catch (...) { failed=true; }
         struct Scope {

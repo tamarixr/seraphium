@@ -108,6 +108,9 @@ api! {
     Uniform1i(i32, i32) -> ();
     BindFramebuffer(u32, u32) -> ();
     DrawElements(u32, i32, u32, *const c_void) -> ();
+    DrawArrays(u32, i32, i32) -> ();
+    MapBufferRange(u32, isize, isize, u32) -> *mut c_void;
+    UnmapBuffer(u32) -> u8;
 }
 
 pub type BlendFuncIndexed = unsafe extern "system" fn(u32, u32, u32, u32, u32);

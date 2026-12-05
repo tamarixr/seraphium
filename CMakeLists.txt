@@ -21,7 +21,7 @@ add_custom_target(seraphium_rust
     BYPRODUCTS "${RUST_LIBRARY}"
     VERBATIM
 )
-add_library(${PROJECT_NAME} SHARED geode/src/entry.cpp geode/src/menu_bridge.cpp geode/src/performance.cpp geode/src/atlas_stream.cpp)
+add_library(${PROJECT_NAME} SHARED geode/src/entry.cpp geode/src/menu_bridge.cpp geode/src/performance.cpp geode/src/atlas_stream.cpp geode/src/sprite_renderer.cpp geode/src/trigger_remaps.cpp)
 add_dependencies(${PROJECT_NAME} seraphium_rust)
 target_include_directories(${PROJECT_NAME} PRIVATE geode/include)
 target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)

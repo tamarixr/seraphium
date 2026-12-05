@@ -71,6 +71,8 @@ impl Host {
                 Control::Recording => 4,
                 Control::AsciiText => 8,
                 Control::GeometryStreaming => 16,
+                Control::SpriteRenderer => 32,
+                Control::TriggerRemaps => 64,
             };
         }
         OPEN.store(self.menu.is_open(), Ordering::Release);
@@ -144,7 +146,9 @@ impl Host {
                 | (u32::from(self.preferences.safe_mode) << 1)
                 | (u32::from(self.preferences.recording) << 2)
                 | (u32::from(self.preferences.ascii_text) << 3)
-                | (u32::from(self.preferences.geometry_streaming) << 4),
+                | (u32::from(self.preferences.geometry_streaming) << 4)
+                | (u32::from(self.preferences.sprite_renderer) << 5)
+                | (u32::from(self.preferences.trigger_remaps) << 6),
             changed: self.changed,
             batches,
         }
@@ -171,6 +175,8 @@ pub extern "C" fn sf_menu_configure(
     record: u8,
     ascii_text: u8,
     geometry_streaming: u8,
+    sprite_renderer: u8,
+    trigger_remaps: u8,
 ) {
     ALLOWED.store(
         supported == 1 && forced_safe == 0 && safe == 0,
@@ -197,6 +203,8 @@ pub extern "C" fn sf_menu_configure(
             recording: record == 1,
             ascii_text: ascii_text == 1,
             geometry_streaming: geometry_streaming == 1,
+            sprite_renderer: sprite_renderer == 1,
+            trigger_remaps: trigger_remaps == 1,
         };
         host.last_metrics = None;
         if !host.allowed {

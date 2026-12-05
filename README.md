@@ -2,7 +2,7 @@
 
 A Rust-based rendering and performance mod for Geometry Dash.
 
-**Status:** experimental alpha. Includes a custom Rust OpenGL renderer, an independent settings menu and a measured Rust fast path for Cocos ASCII text conversion. The Rust backend draws its own interface and optionally streams large game sprite-atlas uploads. Replacing the complete level draw pipeline remains a later, measured migration. No game FPS gains are claimed.
+**Status:** experimental alpha. Includes a custom Rust OpenGL renderer, an independent settings menu and a measured Rust fast path for Cocos ASCII text conversion. The Rust backend draws its own interface, optionally streams game sprite-atlas uploads and can replace eligible atlas/base-sprite draw submission. Replacing the complete level draw pipeline remains a later, measured migration. No game FPS gains are claimed.
 
 Windows x64, Geometry Dash 2.2091, Geode 6.1.0. The custom menu requires desktop OpenGL 3.3 or newer.
 
@@ -10,7 +10,7 @@ Windows x64, Geometry Dash 2.2091, Geode 6.1.0. The custom menu requires desktop
 
 Press **F10** from a game menu, the editor, or a paused level. F10 and Escape close it. Use the mouse, Tab / Shift+Tab or arrows to navigate, and Enter / Space to change a setting. The menu does not open during active gameplay or while a mouse button is held.
 
-The independent Rust UI has rounded panels, antialiased system-font text, working master/safe-mode/recording/ASCII-text/geometry controls and measured frame readings. Unavailable readings are labeled. Preferences use Geode's existing persistence adapter; the menu itself uses no Geode UI widgets.
+The independent Rust UI has rounded panels, antialiased system-font text, working master/safe-mode/recording/ASCII-text/geometry/renderer/trigger controls and measured frame readings. Unavailable readings are labeled. Preferences use Geode's existing persistence adapter; the menu itself uses no Geode UI widgets.
 
 ![Custom menu rendered by the native OpenGL test](docs/screenshots/menu.png)
 
@@ -58,3 +58,7 @@ Own GLSL shaders, a font atlas, private VAO/VBO/index buffers, adjacent batching
 The native tests render actual pixels on supported GPUs and check state restoration. Game/mod combinations and end-to-end hook ordering still need runtime validation. See [renderer/menu contract](docs/renderer-menu.md), [implementation status](docs/implementation-status.md), [architecture](ARCHITECTURE.md), [testing](docs/testing.md) and [compatibility](COMPATIBILITY.md).
 
 The approved [research and backlog](https://github.com/tamarixr/seraphium/tree/docs/research-roadmap/docs/research) remain on the separate research branch pending review. No telemetry or Bismuth code. Licensed under MIT OR Apache-2.0.
+
+## Rust game sprite submission and trigger remaps
+
+New, separate experimental F10 switches replace eligible atlas/single-sprite submission and prune empty intermediate remap tables. Both are off by default. This moves actual game draws into Rust while keeping native scene/transform preparation and game shader/texture ownership. See [scope, lifecycle, evidence and remaining gates](docs/rust-sprite-submission.md) and [trigger semantics](docs/trigger-remaps.md). The replacement is not a completed full scene-renderer rewrite and does not establish a 50% whole-game FPS increase.

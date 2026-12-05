@@ -9,6 +9,8 @@
 #include "frame_clock.h"
 #include "performance.h"
 #include "atlas_stream.h"
+#include "sprite_renderer.h"
+#include "trigger_remaps.h"
 
 using namespace geode::prelude;
 using Clock = std::chrono::steady_clock;
@@ -29,6 +31,9 @@ static void applySettings() noexcept {
         seraphium::configureAtlasStreaming(supported && !startupSafeMode
             && mod->getSettingValue<bool>("enabled") && !mod->getSettingValue<bool>("safe-mode")
             && mod->getSettingValue<bool>("geometry-streaming"));
+        const bool optimize=supported && !startupSafeMode && mod->getSettingValue<bool>("enabled") && !mod->getSettingValue<bool>("safe-mode");
+        seraphium::configureSpriteRenderer(optimize && mod->getSettingValue<bool>("sprite-renderer"));
+        seraphium::configureTriggerRemaps(optimize && mod->getSettingValue<bool>("trigger-remaps"));
         sf_initialize(supported,
             mod->getSettingValue<bool>("enabled"),
             startupSafeMode || mod->getSettingValue<bool>("safe-mode"),
@@ -36,12 +41,15 @@ static void applySettings() noexcept {
         sf_menu_configure(supported, startupSafeMode,
             mod->getSettingValue<bool>("enabled"), mod->getSettingValue<bool>("safe-mode"),
             mod->getSettingValue<bool>("frame-recording"), mod->getSettingValue<bool>("ascii-text"),
-            mod->getSettingValue<bool>("geometry-streaming"));
+            mod->getSettingValue<bool>("geometry-streaming"),
+            mod->getSettingValue<bool>("sprite-renderer"), mod->getSettingValue<bool>("trigger-remaps"));
     } catch (...) {
         seraphium::configurePerformance(false);
         seraphium::configureAtlasStreaming(false);
+        seraphium::configureSpriteRenderer(false);
+        seraphium::configureTriggerRemaps(false);
         sf_disable();
-        sf_menu_configure(0, 1, 0, 1, 0, 0, 0);
+        sf_menu_configure(0, 1, 0, 1, 0, 0, 0, 0, 0);
     }
 }
 
@@ -56,7 +64,7 @@ $on_mod(Loaded) {
     startupSafeMode = (safeEnv && std::string_view(safeEnv) == "1")
         || (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
     applySettings();
-    for (auto key : {"enabled", "safe-mode", "frame-recording", "ascii-text", "geometry-streaming"}) {
+    for (auto key : {"enabled", "safe-mode", "frame-recording", "ascii-text", "geometry-streaming", "sprite-renderer", "trigger-remaps"}) {
         listenForSettingChanges<bool>(key, [](bool) {
             settingsPending.store(true, std::memory_order_release);
         });
